@@ -34,8 +34,9 @@
 
 namespace unwindstack {
 
-std::map<DexFile::MappedFileKey, std::weak_ptr<DexFile::DexFileApi>> DexFile::g_mapped_dex_files;
-std::mutex DexFile::g_lock;
+[[clang::no_destroy]] std::map<DexFile::MappedFileKey, std::weak_ptr<DexFile::DexFileApi>>
+    DexFile::g_mapped_dex_files;
+[[clang::no_destroy]] std::mutex DexFile::g_lock;
 
 static bool CheckDexSupport() {
   if (std::string err_msg; !art_api::dex::TryLoadLibdexfile(&err_msg)) {

@@ -36,7 +36,7 @@ bool GlobalDebugInterface<Elf>::Load(Maps*, std::shared_ptr<Memory>& memory, uin
 }
 
 std::unique_ptr<JitDebug> CreateJitDebug(ArchEnum arch, std::shared_ptr<Memory>& memory,
-                                         std::vector<std::string> search_libs) {
+                                         const std::vector<std::string>& search_libs) {
   return CreateGlobalDebugImpl<Elf>(arch, memory, search_libs, "__jit_debug_descriptor");
 }
 

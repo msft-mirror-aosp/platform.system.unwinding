@@ -112,12 +112,8 @@ class Elf {
 
   class ScopedCacheLock {
    public:
-    ScopedCacheLock() {
-      if (cache_lock_) cache_lock_->lock();
-    }
-    ~ScopedCacheLock() {
-      if (cache_lock_) cache_lock_->unlock();
-    }
+    ScopedCacheLock() { cache_lock_.lock(); }
+    ~ScopedCacheLock() { cache_lock_.unlock(); }
   };
 
  protected:
@@ -134,9 +130,8 @@ class Elf {
   std::unique_ptr<ElfInterface> gnu_debugdata_interface_;
 
   static bool cache_enabled_;
-  static std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>>*
-      cache_;
-  static std::mutex* cache_lock_;
+  static std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> cache_;
+  static std::mutex cache_lock_;
 };
 
 }  // namespace unwindstack

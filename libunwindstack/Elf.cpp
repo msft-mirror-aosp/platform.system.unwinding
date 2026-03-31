@@ -42,8 +42,9 @@
 namespace unwindstack {
 
 bool Elf::cache_enabled_;
-std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>>* Elf::cache_;
-std::mutex* Elf::cache_lock_ = nullptr;
+[[clang::no_destroy]] std::unordered_map<
+    std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> Elf::cache_;
+[[clang::no_destroy]] std::mutex Elf::cache_lock_;
 
 bool Elf::Init() {
   load_bias_ = 0;
@@ -349,15 +350,9 @@ void Elf::SetCachingEnabled(bool enable) {
   ScopedCacheLock elf_cache_lock;
   if (!cache_enabled_ && enable) {
     cache_enabled_ = true;
-    cache_ =
-        new std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>>;
-    cache_lock_ = new std::mutex;
   } else if (cache_enabled_ && !enable) {
     cache_enabled_ = false;
-    delete cache_;
-    cache_ = nullptr;
-    delete cache_lock_;
-    cache_lock_ = nullptr;
+    cache_.clear();
   }
 }
 
@@ -365,12 +360,12 @@ void Elf::CacheAdd(MapInfo* info) {
   if (!info->elf()->valid()) {
     return;
   }
-  (*cache_)[std::string(info->name())].emplace(info->elf_start_offset(), info->elf());
+  cache_[std::string(info->name())].emplace(info->elf_start_offset(), info->elf());
 }
 
 bool Elf::CacheGet(MapInfo* info) {
-  auto name_entry = cache_->find(std::string(info->name()));
-  if (name_entry == cache_->end()) {
+  auto name_entry = cache_.find(std::string(info->name()));
+  if (name_entry == cache_.end()) {
     return false;
   }
   // First look to see if there is a zero offset entry, this indicates

@@ -84,7 +84,7 @@ ThreadUnwinder::ThreadUnwinder(size_t max_frames, const ThreadUnwinder* unwinder
 }
 
 ThreadEntry* ThreadUnwinder::SendSignalToThread(int signal, pid_t tid) {
-  static std::mutex action_mutex;
+  [[clang::no_destroy]] static std::mutex action_mutex;
   std::lock_guard<std::mutex> guard(action_mutex);
 
   ThreadEntry* entry = ThreadEntry::Get(tid);

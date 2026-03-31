@@ -29,8 +29,8 @@
 
 namespace unwindstack {
 
-std::mutex ThreadEntry::entries_mutex_;
-std::map<pid_t, ThreadEntry*> ThreadEntry::entries_;
+[[clang::no_destroy]] std::mutex ThreadEntry::entries_mutex_;
+[[clang::no_destroy]] std::map<pid_t, ThreadEntry*> ThreadEntry::entries_;
 
 // Assumes that ThreadEntry::entries_mutex_ has already been locked before
 // creating a ThreadEntry object.

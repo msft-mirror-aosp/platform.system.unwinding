@@ -89,7 +89,7 @@ class GlobalDebugImpl : public GlobalDebugInterface<Symfile>, public Global {
   };
 
   GlobalDebugImpl(ArchEnum arch, std::shared_ptr<Memory>& memory,
-                  std::vector<std::string>& search_libs, const char* global_variable_name)
+                  const std::vector<std::string>& search_libs, const char* global_variable_name)
       : Global(memory, search_libs), global_variable_name_(global_variable_name) {
     SetArch(arch);
   }
@@ -386,7 +386,7 @@ struct Uint64_A {
 
 template <typename Symfile>
 std::unique_ptr<GlobalDebugInterface<Symfile>> CreateGlobalDebugImpl(
-    ArchEnum arch, std::shared_ptr<Memory>& memory, std::vector<std::string> search_libs,
+    ArchEnum arch, std::shared_ptr<Memory>& memory, const std::vector<std::string>& search_libs,
     const char* global_variable_name) {
   CHECK(arch != ARCH_UNKNOWN);
 

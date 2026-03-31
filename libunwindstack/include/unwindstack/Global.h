@@ -36,7 +36,7 @@ class MapInfo;
 class Global {
  public:
   explicit Global(std::shared_ptr<Memory>& memory);
-  Global(std::shared_ptr<Memory>& memory, std::vector<std::string>& search_libs);
+  Global(std::shared_ptr<Memory>& memory, const std::vector<std::string>& search_libs);
   virtual ~Global() = default;
 
   void SetArch(ArchEnum arch);

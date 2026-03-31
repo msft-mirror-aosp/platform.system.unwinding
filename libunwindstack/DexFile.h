@@ -23,7 +23,6 @@
 #include <mutex>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include <unwindstack/SharedString.h>
 

@@ -78,7 +78,8 @@ AndroidUnwinder* AndroidUnwinder::Create(pid_t pid) {
 bool AndroidUnwinder::Initialize(ErrorData& error) {
   // Android stores the jit and dex file location only in the library
   // libart.so or libartd.so.
-  static std::vector<std::string> search_libs [[clang::no_destroy]] = {"libart.so", "libartd.so"};
+  [[clang::no_destroy]] static const std::vector<std::string> search_libs(
+      {"libart.so", "libartd.so"});
 
   std::call_once(initialize_, [this, &error]() {
     if (!InternalInitialize(error)) {
