@@ -65,23 +65,23 @@ class Elf {
 
   std::string GetPrintableBuildID();
 
-  int64_t GetLoadBias() { return load_bias_; }
+  int64_t GetLoadBias() const { return load_bias_; }
 
   bool IsValidPc(uint64_t pc);
 
-  bool GetTextRange(uint64_t* addr, uint64_t* size);
+  bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
-  void GetLastError(ErrorData* data);
-  ErrorCode GetLastErrorCode();
-  uint64_t GetLastErrorAddress();
+  void GetLastError(ErrorData* data) const;
+  ErrorCode GetLastErrorCode() const;
+  uint64_t GetLastErrorAddress() const;
 
-  bool valid() { return valid_; }
+  bool valid() const { return valid_; }
 
-  uint32_t machine_type() { return machine_type_; }
+  uint32_t machine_type() const { return machine_type_; }
 
-  uint8_t class_type() { return class_type_; }
+  uint8_t class_type() const { return class_type_; }
 
-  ArchEnum arch() { return arch_; }
+  ArchEnum arch() const { return arch_; }
 
   std::shared_ptr<Memory> memory() { return memory_; }
 

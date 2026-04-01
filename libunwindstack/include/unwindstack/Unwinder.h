@@ -104,11 +104,11 @@ class Unwinder {
 
   void SetDexFiles(DexFiles* dex_files);
 
-  const ErrorData& LastError() { return last_error_; }
-  ErrorCode LastErrorCode() { return last_error_.code; }
-  const char* LastErrorCodeString() { return GetErrorCodeString(last_error_.code); }
-  uint64_t LastErrorAddress() { return last_error_.address; }
-  uint64_t warnings() { return warnings_; }
+  const ErrorData& LastError() const { return last_error_; }
+  ErrorCode LastErrorCode() const { return last_error_.code; }
+  const char* LastErrorCodeString() const { return GetErrorCodeString(last_error_.code); }
+  uint64_t LastErrorAddress() const { return last_error_.address; }
+  uint64_t warnings() const { return warnings_; }
 
   // Builds a frame for symbolization using the maps from this unwinder. The
   // constructed frame contains just enough information to be used to symbolize

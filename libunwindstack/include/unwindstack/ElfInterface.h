@@ -99,40 +99,40 @@ class ElfInterface {
 
   virtual bool IsValidPc(uint64_t pc);
 
-  bool GetTextRange(uint64_t* addr, uint64_t* size);
+  bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
   std::shared_ptr<Memory> CreateGnuDebugdataMemory();
 
   std::shared_ptr<Memory> memory() { return memory_; }
 
-  const std::unordered_map<uint64_t, LoadInfo>& pt_loads() { return pt_loads_; }
+  const std::unordered_map<uint64_t, LoadInfo>& pt_loads() const { return pt_loads_; }
 
   void SetGnuDebugdataInterface(ElfInterface* interface) { gnu_debugdata_interface_ = interface; }
 
-  uint64_t dynamic_offset() { return dynamic_offset_; }
-  uint64_t dynamic_vaddr_start() { return dynamic_vaddr_start_; }
-  uint64_t dynamic_vaddr_end() { return dynamic_vaddr_end_; }
+  uint64_t dynamic_offset() const { return dynamic_offset_; }
+  uint64_t dynamic_vaddr_start() const { return dynamic_vaddr_start_; }
+  uint64_t dynamic_vaddr_end() const { return dynamic_vaddr_end_; }
 
-  uint64_t data_offset() { return data_offset_; }
-  uint64_t data_vaddr_start() { return data_vaddr_start_; }
-  uint64_t data_vaddr_end() { return data_vaddr_end_; }
+  uint64_t data_offset() const { return data_offset_; }
+  uint64_t data_vaddr_start() const { return data_vaddr_start_; }
+  uint64_t data_vaddr_end() const { return data_vaddr_end_; }
 
-  const SectionInfo& eh_frame_hdr_info() { return eh_frame_hdr_info_; }
-  const SectionInfo& eh_frame_info() { return eh_frame_info_; }
-  const SectionInfo& debug_frame_info() { return debug_frame_info_; }
+  const SectionInfo& eh_frame_hdr_info() const { return eh_frame_hdr_info_; }
+  const SectionInfo& eh_frame_info() const { return eh_frame_info_; }
+  const SectionInfo& debug_frame_info() const { return debug_frame_info_; }
 
-  uint64_t gnu_debugdata_offset() { return gnu_debugdata_offset_; }
-  uint64_t gnu_debugdata_size() { return gnu_debugdata_size_; }
+  uint64_t gnu_debugdata_offset() const { return gnu_debugdata_offset_; }
+  uint64_t gnu_debugdata_size() const { return gnu_debugdata_size_; }
 
-  uint64_t gnu_build_id_offset() { return gnu_build_id_offset_; }
-  uint64_t gnu_build_id_size() { return gnu_build_id_size_; }
+  uint64_t gnu_build_id_offset() const { return gnu_build_id_offset_; }
+  uint64_t gnu_build_id_size() const { return gnu_build_id_size_; }
 
   DwarfSection* eh_frame() { return eh_frame_.get(); }
   DwarfSection* debug_frame() { return debug_frame_.get(); }
 
-  const ErrorData& last_error() { return last_error_; }
-  ErrorCode LastErrorCode() { return last_error_.code; }
-  uint64_t LastErrorAddress() { return last_error_.address; }
+  const ErrorData& last_error() const { return last_error_; }
+  ErrorCode LastErrorCode() const { return last_error_.code; }
+  uint64_t LastErrorAddress() const { return last_error_.address; }
 
   template <typename EhdrType, typename PhdrType>
   static int64_t GetLoadBias(Memory* memory);

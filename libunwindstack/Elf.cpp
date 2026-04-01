@@ -14,18 +14,11 @@
  * limitations under the License.
  */
 
+#include <android-base/stringprintf.h>
 #include <elf.h>
 #include <inttypes.h>
 #include <string.h>
 #include <sys/mman.h>
-
-#include <memory>
-#include <mutex>
-#include <string>
-#include <utility>
-
-#include <android-base/stringprintf.h>
-
 #include <unwindstack/Elf.h>
 #include <unwindstack/ElfInterface.h>
 #include <unwindstack/Log.h>
@@ -34,7 +27,10 @@
 #include <unwindstack/Regs.h>
 #include <unwindstack/SharedString.h>
 
-#include <android-base/stringprintf.h>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
 
 #include "ElfInterfaceArm.h"
 #include "Symbols.h"
@@ -158,7 +154,7 @@ std::string Elf::GetBuildID() {
   return interface_->GetBuildID();
 }
 
-void Elf::GetLastError(ErrorData* data) {
+void Elf::GetLastError(ErrorData* data) const {
   if (valid_) {
     *data = interface_->last_error();
   } else {
@@ -167,14 +163,14 @@ void Elf::GetLastError(ErrorData* data) {
   }
 }
 
-ErrorCode Elf::GetLastErrorCode() {
+ErrorCode Elf::GetLastErrorCode() const {
   if (valid_) {
     return interface_->LastErrorCode();
   }
   return ERROR_INVALID_ELF;
 }
 
-uint64_t Elf::GetLastErrorAddress() {
+uint64_t Elf::GetLastErrorAddress() const {
   if (valid_) {
     return interface_->LastErrorAddress();
   }
@@ -194,7 +190,8 @@ bool Elf::StepIfSignalHandler(uint64_t rel_pc, Regs* regs, Memory* process_memor
   return regs->StepIfSignalHandler(rel_pc - load_bias_, this, process_memory);
 }
 
-// The relative pc is always relative to the start of the map from which it comes.
+// The relative pc is always relative to the start of the map from which it
+// comes.
 bool Elf::Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
                bool* is_signal_frame) {
   if (!valid_) {
@@ -261,7 +258,7 @@ bool Elf::IsValidPc(uint64_t pc) {
   return false;
 }
 
-bool Elf::GetTextRange(uint64_t* addr, uint64_t* size) {
+bool Elf::GetTextRange(uint64_t* addr, uint64_t* size) const {
   if (!valid_) {
     return false;
   }

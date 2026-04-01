@@ -232,7 +232,7 @@ class MapInfo {
   // Returns elf_fields_. It will create the object if it is null.
   ElfFields& GetElfFields();
 
-  bool use_global_elf_cache() { return use_global_elf_cache_; }
+  bool use_global_elf_cache() const { return use_global_elf_cache_; }
 
  private:
   MapInfo(const MapInfo&) = delete;
