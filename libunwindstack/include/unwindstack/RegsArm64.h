@@ -47,6 +47,7 @@ class RegsArm64 : public RegsImpl<uint64_t> {
 
   void set_pc(uint64_t pc) override;
   void set_sp(uint64_t sp) override;
+  void set_vg(uint64_t vg);
 
   void fallback_pc() override;
 

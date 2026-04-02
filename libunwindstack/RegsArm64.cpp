@@ -79,6 +79,10 @@ void RegsArm64::set_sp(uint64_t sp) {
   regs_[ARM64_REG_SP] = sp;
 }
 
+void RegsArm64::set_vg(uint64_t vg) {
+  regs_[ARM64_REG_VG] = vg;
+}
+
 void RegsArm64::fallback_pc() {
   // As a last resort, try stripping the PC of the pointer
   // authentication code.

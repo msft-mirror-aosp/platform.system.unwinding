@@ -225,13 +225,15 @@ TEST_F(RegsTest, arm_verify_sp_pc) {
   EXPECT_EQ(0x200U, arm.pc());
 }
 
-TEST_F(RegsTest, arm64_verify_sp_pc) {
+TEST_F(RegsTest, arm64_verify_sp_pc_vg) {
   RegsArm64 arm64;
   uint64_t* regs = reinterpret_cast<uint64_t*>(arm64.RawData());
   regs[31] = 0xb100000000ULL;
   regs[32] = 0xc200000000ULL;
+  arm64.set_vg(0x0000000002ULL);
   EXPECT_EQ(0xb100000000U, arm64.sp());
   EXPECT_EQ(0xc200000000U, arm64.pc());
+  EXPECT_EQ(0x0000000002ULL, regs[ARM64_REG_VG]);
 }
 
 TEST_F(RegsTest, riscv64_verify_sp_pc) {
