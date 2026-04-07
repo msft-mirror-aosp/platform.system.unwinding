@@ -49,7 +49,6 @@
 namespace unwindstack {
 
 static size_t ProcessVmRead(pid_t pid, uint64_t remote_src, void* dst, size_t len) {
-
   // Split up the remote read across page boundaries.
   // From the manpage:
   //   A partial read/write may result if one of the remote_iov elements points to an invalid
@@ -64,7 +63,8 @@ static size_t ProcessVmRead(pid_t pid, uint64_t remote_src, void* dst, size_t le
   size_t total_read = 0;
   while (len > 0) {
     struct iovec dst_iov = {
-        .iov_base = &reinterpret_cast<uint8_t*>(dst)[total_read], .iov_len = len,
+        .iov_base = &reinterpret_cast<uint8_t*>(dst)[total_read],
+        .iov_len = len,
     };
 
     size_t iovecs_used = 0;

@@ -47,6 +47,7 @@ class MapInfo {
         name_(name),
         elf_fields_(nullptr),
         prev_map_(prev_map) {}
+
   MapInfo(uint64_t start, uint64_t end, uint64_t offset, uint64_t flags, SharedString name,
           bool use_global_elf_cache = true)
       : start_(start),
@@ -146,7 +147,7 @@ class MapInfo {
   // object. The invariant is that once the Elf object is set under the
   // lock in a MapInfo object it never changes and is not freed until
   // the MapInfo object is destructed.
-  inline Elf* GetElfObj() {
+  inline Elf* GetElfObj() EXCLUDES(elf_mutex()) {
     std::lock_guard<std::mutex> guard(elf_mutex());
     return elf().get();
   }
@@ -195,7 +196,9 @@ class MapInfo {
   inline void set_next_map(std::shared_ptr<MapInfo>& value) { next_map_ = value; }
 
   // This function guarantees it will never return nullptr.
-  Elf* GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum expected_arch);
+  // We can't do thread-safety-check because of nested lock.
+  Elf* GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum expected_arch)
+      EXCLUDES(elf_mutex());
 
   // Guaranteed to return the proper value if GetElf() has been called.
   uint64_t GetLoadBias();
@@ -212,7 +215,8 @@ class MapInfo {
 
   std::shared_ptr<Memory> CreateMemory(const std::shared_ptr<Memory>& process_memory);
 
-  bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset);
+  bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset)
+      EXCLUDES(elf_mutex());
 
   // Returns the raw build id read from the elf data.
   SharedString GetBuildID();
@@ -242,7 +246,12 @@ class MapInfo {
   bool InitFileMemoryFromPreviousReadOnlyMap(MemoryFileAtOffset* memory);
 
   // Protect the creation of the elf object.
-  std::mutex& elf_mutex() { return GetElfFields().elf_mutex_; }
+  std::mutex& elf_mutex() RETURN_CAPABILITY(GetElfFields().elf_mutex_) {
+    return GetElfFields().elf_mutex_;
+  }
+
+  void InheritElfObject(std::shared_ptr<MapInfo>& prev_read_only_map)
+      EXCLUDES(prev_read_only_map->elf_mutex());
 
   uint64_t start_ = 0;
   uint64_t end_ = 0;

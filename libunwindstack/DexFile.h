@@ -24,6 +24,8 @@
 #include <string>
 #include <utility>
 
+#include <android-base/thread_annotations.h>
+
 #include <unwindstack/SharedString.h>
 
 #include <art_api/dex_file_support.h>
@@ -44,7 +46,8 @@ class DexFile {
     return base_addr_ <= dex_pc && (dex_pc - base_addr_) < file_size_;
   }
 
-  bool GetFunctionName(uint64_t dex_pc, SharedString* method_name, uint64_t* method_offset);
+  bool GetFunctionName(uint64_t dex_pc, SharedString* method_name, uint64_t* method_offset)
+      EXCLUDES(dex_api_->lock_);
 
   static std::shared_ptr<DexFile> Create(uint64_t base_addr, uint64_t file_size, Memory* memory,
                                          MapInfo* info);
@@ -57,7 +60,8 @@ class DexFile {
     std::mutex lock_;                 // The C API is not thread-safe so we need to lock it.
   };
 
-  static std::shared_ptr<DexFile> CreateFromDisk(uint64_t addr, uint64_t size, MapInfo* map);
+  static std::shared_ptr<DexFile> CreateFromDisk(uint64_t addr, uint64_t size, MapInfo* map)
+      EXCLUDES(g_lock);
 
   DexFile(uint64_t base_addr, uint64_t file_size, std::shared_ptr<DexFileApi>&& dex_api)
       : base_addr_(base_addr), file_size_(file_size), dex_api_(std::move(dex_api)) {}
@@ -73,7 +77,7 @@ class DexFile {
   // Therefore, we maintain cache to avoid loading the same file (sub-range) many times.
   // The cache is weak: It will not keep DexFiles alive (the weak_ptr will become null).
   using MappedFileKey = std::tuple<std::string, uint64_t, uint64_t>;  // (path, offset, size).
-  static std::map<MappedFileKey, std::weak_ptr<DexFileApi>> g_mapped_dex_files;
+  static std::map<MappedFileKey, std::weak_ptr<DexFileApi>> g_mapped_dex_files GUARDED_BY(g_lock);
   static std::mutex g_lock;  // Guards the static cache above.
 };
 

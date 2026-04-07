@@ -96,6 +96,7 @@ cc_defaults {
     cflags: [
         "-Wexit-time-destructors",
         "-fno-c++-static-destructors",
+        "-Wthread-safety",
     ],
 
     target: {
@@ -140,6 +141,7 @@ cc_defaults {
         "liblzma",
         "libz",
     ],
+    export_shared_lib_headers: ["libbase"],
 }
 
 cc_library {

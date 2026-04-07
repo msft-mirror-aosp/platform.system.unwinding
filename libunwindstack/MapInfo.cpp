@@ -292,7 +292,7 @@ Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum exp
   // Make sure no other thread is trying to add the elf to this map.
   std::lock_guard<std::mutex> guard(elf_mutex());
 
-  if (elf().get() != nullptr) {
+  if (elf() != nullptr) {
     return elf().get();
   }
 
@@ -318,30 +318,18 @@ Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum exp
   if (!elf()->valid()) {
     set_elf_start_offset(offset());
   } else if (auto prev_read_only_map = GetPrevReadOnlyMap(); prev_read_only_map != nullptr) {
-    // If there is a read-only map then a read-execute map that represents the
-    // same elf object, make sure the previous map is using the same elf
-    // object if it hasn't already been set. Locking this should not result
-    // in a deadlock as long as the invariant that the code only ever tries
-    // to lock the previous real map holds true.
-    std::lock_guard<std::mutex> guard(prev_read_only_map->elf_mutex());
-    if (prev_read_only_map->elf() == nullptr) {
-      // Need to verify if the map is the previous read-only map.
-      prev_read_only_map->set_elf(elf());
-      prev_read_only_map->set_memory_backed_elf(memory_backed_elf());
-      prev_read_only_map->set_elf_start_offset(elf_start_offset());
-      prev_read_only_map->set_elf_offset(prev_read_only_map->offset() - elf_start_offset());
-    } else if (prev_read_only_map->elf_start_offset() == elf_start_offset()) {
-      // Discard this elf, and use the elf from the previous map instead.
-      set_elf(prev_read_only_map->elf());
-    }
+    InheritElfObject(prev_read_only_map);
   }
 
   // Cache the elf only after all of the above checks since we might
   // discard the original elf we created.
   if (use_global_elf_cache_) {
     Elf::ScopedCacheLock elf_cache_lock;
-    if (Elf::CachingEnabled()) Elf::CacheAdd(this);
+    if (Elf::CachingEnabled()) {
+      Elf::CacheAdd(this);
+    }
   }
+
   return elf().get();
 }
 
@@ -476,6 +464,24 @@ MapInfo::ElfFields& MapInfo::GetElfFields() {
 std::string MapInfo::GetPrintableBuildID() {
   std::string raw_build_id = GetBuildID();
   return Elf::GetPrintableBuildID(raw_build_id);
+}
+
+void MapInfo::InheritElfObject(std::shared_ptr<MapInfo>& prev_read_only_map) {
+  // If a read-execute map follows a read-only map for the same ELF, ensure both mappings share the
+  // same Elf object. object if it hasn't already been set. Locking this should not result in a
+  // deadlock as long as the invariant that the code only ever tries to lock the previous real map
+  // holds true.
+  std::lock_guard<std::mutex> prev_map_guard(prev_read_only_map->elf_mutex());
+  if (prev_read_only_map->elf() == nullptr) {
+    // The previous map hasn't been initialized; propagate this ELF's metadata back to it.
+    prev_read_only_map->set_elf(elf());
+    prev_read_only_map->set_memory_backed_elf(memory_backed_elf());
+    prev_read_only_map->set_elf_start_offset(elf_start_offset());
+    prev_read_only_map->set_elf_offset(prev_read_only_map->offset() - elf_start_offset());
+  } else if (prev_read_only_map->elf_start_offset() == elf_start_offset()) {
+    // Both mappings belong to the same ELF; discard the local instance and adopt the existing one.
+    set_elf(prev_read_only_map->elf());
+  }
 }
 
 }  // namespace unwindstack

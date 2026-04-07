@@ -129,7 +129,7 @@ class GlobalDebugImpl : public GlobalDebugInterface<Symfile>, public Global {
   // Invoke callback for all symfiles that contain the given PC.
   // Returns true if any callback returns true (which also aborts the iteration).
   template <typename Callback /* (Symfile*) -> bool */>
-  bool ForEachSymfile(Maps* maps, uint64_t pc, Callback callback) {
+  bool ForEachSymfile(Maps* maps, uint64_t pc, Callback callback) EXCLUDES(lock_) {
     // Use a single lock, this object should be used so infrequently that
     // a fine grain lock is unnecessary.
     std::lock_guard<std::mutex> guard(lock_);

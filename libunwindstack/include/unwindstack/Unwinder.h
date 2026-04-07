@@ -23,6 +23,8 @@
 #include <string>
 #include <vector>
 
+#include <android-base/thread_annotations.h>
+
 #include <unwindstack/Arch.h>
 #include <unwindstack/DexFiles.h>
 #include <unwindstack/Error.h>
@@ -192,7 +194,7 @@ class ThreadUnwinder : public UnwinderFromPid {
                         const std::vector<std::string>* map_suffixes_to_ignore = nullptr);
 
  protected:
-  ThreadEntry* SendSignalToThread(int signal, pid_t tid);
+  bool SendSignalToThread(int signal, pid_t tid, ThreadEntry*& entry) TRY_ACQUIRE(true, *entry);
 };
 
 }  // namespace unwindstack
