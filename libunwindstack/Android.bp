@@ -94,7 +94,7 @@ cc_defaults {
     srcs: libunwindstack_common_src_files,
 
     cflags: [
-        "-fno-c++-static-destructors",
+        "-Wexit-time-destructors",
         "-Wthread-safety",
     ],
 
