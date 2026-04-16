@@ -84,6 +84,33 @@ TYPED_TEST_P(SymbolsTest, function_bounds_check) {
   ASSERT_FALSE(symbols.GetName<TypeParam>(0x5010, &this->memory_, &name, &func_offset));
 }
 
+// Verify all of the ways a function is considered a function.
+TYPED_TEST_P(SymbolsTest, valid_function) {
+  Symbols symbols(0x1000, sizeof(TypeParam), sizeof(TypeParam), 0x2000, 0x100);
+
+  TypeParam sym;
+  this->InitSym(&sym, 0x5000, 0x10, 0x40);
+  uint64_t offset = 0x1000;
+  this->memory_.SetMemory(offset, &sym, sizeof(sym));
+
+  std::string fake_name("fake_function");
+  this->memory_.SetMemory(0x2040, fake_name.c_str(), fake_name.size() + 1);
+
+  // Verify that the function is present.
+  SharedString name;
+  uint64_t func_offset;
+  ASSERT_TRUE(symbols.GetName<TypeParam>(0x5000, &this->memory_, &name, &func_offset));
+  ASSERT_EQ("fake_function", name);
+  ASSERT_EQ(0U, func_offset);
+
+  // Non-zero sized STT_NOTYPE values are considered valid function symbols.
+  sym.st_info = STT_NOTYPE;
+  this->memory_.SetMemory(offset, &sym, sizeof(sym));
+  ASSERT_TRUE(symbols.GetName<TypeParam>(0x5000, &this->memory_, &name, &func_offset));
+  ASSERT_EQ("fake_function", name);
+  ASSERT_EQ(0U, func_offset);
+}
+
 TYPED_TEST_P(SymbolsTest, no_symbol) {
   Symbols symbols(0x1000, sizeof(TypeParam), sizeof(TypeParam), 0x2000, 0x100);
 
@@ -102,8 +129,16 @@ TYPED_TEST_P(SymbolsTest, no_symbol) {
   ASSERT_EQ("fake_function", name);
   ASSERT_EQ(0U, func_offset);
 
+  // Set the size to 0 so this isn't considered a function.
+  sym.st_size = 0;
+  this->memory_.SetMemory(offset, &sym, sizeof(sym));
+  // Clear the cache to force the symbol data to be re-read.
+  symbols.ClearCache();
+  ASSERT_FALSE(symbols.GetName<TypeParam>(0x5000, &this->memory_, &name, &func_offset));
+
   // Now modify the info field so it's no longer a function.
-  sym.st_info = 0;
+  sym.st_info = STT_COMMON;
+  sym.st_size = 8;
   this->memory_.SetMemory(offset, &sym, sizeof(sym));
   // Clear the cache to force the symbol data to be re-read.
   symbols.ClearCache();
@@ -478,11 +513,11 @@ TYPED_TEST_P(SymbolsTest, get_name_offset_overflow) {
   ASSERT_EQ(0U, func_offset);
 }
 
-REGISTER_TYPED_TEST_SUITE_P(SymbolsTest, function_bounds_check, no_symbol, multiple_entries,
-                            multiple_entries_nonstandard_size, symtab_value_out_of_bounds,
-                            symtab_read_cached, get_global, get_global_overflow, symtab_end_marker,
-                            get_name_size_overflow, get_name_offset_overflow,
-                            get_name_oversized_count);
+REGISTER_TYPED_TEST_SUITE_P(SymbolsTest, function_bounds_check, valid_function, no_symbol,
+                            multiple_entries, multiple_entries_nonstandard_size,
+                            symtab_value_out_of_bounds, symtab_read_cached, get_global,
+                            get_global_overflow, symtab_end_marker, get_name_size_overflow,
+                            get_name_offset_overflow, get_name_oversized_count);
 
 typedef ::testing::Types<Elf32_Sym, Elf64_Sym> SymbolsTestTypes;
 INSTANTIATE_TYPED_TEST_SUITE_P(Libunwindstack, SymbolsTest, SymbolsTestTypes);
