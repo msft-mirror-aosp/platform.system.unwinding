@@ -83,14 +83,120 @@ thread:
 5.  **Result Processing**:
     -   Frames are consumed and stored in `AndroidUnwinderData`.
 
-## Tools
+## Command-line Tools
 
-The `tools` directory contains several useful command-line utilities:
+### `share_common_elfs.sh`
 
--   **`unwind`**: A tool to unwind a specific process or thread.
--   **`unwind_info`**: Displays unwind information for a given ELF file.
--   **`unwind_symbols`**: Displays symbol of a given ELF file.
--   **`unwind_for_offline`**: Captures data necessary for offline unwinding.
+A script to eliminate duplicate ELF files in `offline_files/` by moving them to
+a common directory.
+
+**Usage:**
+
+```
+share_common_elfs.sh [-m] [-a] <path>
+```
+
+**Options:**
+
+*   `-m`: Move the ELF to the `common` directory and rename it if not already
+    there.
+*   `-a`: Process all ELFs in the specified directory.
+*   `<path>`: Path to a dump directory or elf
+
+--------------------------------------------------------------------------------
+
+### `strip.py`
+
+A tool to reduce ELF size by zeroing out specific sections and compressing the
+file.
+
+**Usage:**
+
+```
+strip.py <target> [<target> ...]
+```
+
+*   `<target>`: ELF file or directory containing ELF files to process.
+
+--------------------------------------------------------------------------------
+
+### `unwind`
+
+A tool to unwind a specific process or thread.
+
+**Usage:**
+
+```
+unwind <PID>
+```
+
+*   `<PID>`: Process ID of the live process to unwind.
+
+--------------------------------------------------------------------------------
+
+### `unwind_for_offline`
+
+Captures data necessary for offline unwinding.
+
+**Usage:**
+
+```
+unwind_for_offline [-t] [-e FILE] [-f[FILE]] <PID>
+```
+
+*   `-t`: Dump offline snapshot for all threads of the process.
+*   `-e FILE`: Wait until the PC lies within the specified shared library before
+    taking the snapshot.
+*   `-f [FILE]`: Write logs to a file instead of standard output (defaults to
+    `output.txt`).
+*   `<PID>`: Process ID of the live process to unwind.
+
+--------------------------------------------------------------------------------
+
+### `unwind_info`
+
+Displays unwind information for a given ELF file.
+
+**Usage:**
+
+```
+unwind_info ELF_FILE [OFFSET]
+```
+
+*   `ELF_FILE`: Path to the ELF file.
+*   `[OFFSET]`: Optional offset into the file where the ELF starts.
+
+--------------------------------------------------------------------------------
+
+### `unwind_reg_info`
+
+Displays register information for a given PC in an ELF file.
+
+**Usage:**
+
+```
+unwind_reg_info ELF_FILE PC [OFFSET]
+```
+
+*   `ELF_FILE`: Path to the ELF file.
+*   `PC`: Program Counter address (in hex) to look up register info for.
+*   `[OFFSET]`: Optional offset into the file where the ELF starts.
+
+--------------------------------------------------------------------------------
+
+### `unwind_symbols`
+
+Displays symbols for a given ELF file.
+
+**Usage:**
+
+```
+unwind_symbols <ELF_FILE> [<FUNC_ADDRESS>]
+```
+
+*   `<ELF_FILE>`: Path to the ELF file.
+*   `[<FUNC_ADDRESS>]`: Optional function address (in hex). Dumps all symbols if
+    omitted.
 
 ## Testing
 
