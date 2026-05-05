@@ -399,6 +399,7 @@ cc_defaults {
         "tests/ElfInterfaceTest.cpp",
         "tests/ElfTest.cpp",
         "tests/ElfTestUtils.cpp",
+        "tests/ErrorTest.cpp",
         "tests/GlobalDebugImplTest.cpp",
         "tests/GlobalTest.cpp",
         "tests/IsolatedSettings.cpp",
