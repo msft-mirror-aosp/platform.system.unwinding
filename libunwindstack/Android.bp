@@ -438,6 +438,7 @@ cc_defaults {
         "tests/UnwinderTest.cpp",
         "tests/VerifyBionicTerminationTest.cpp",
         "utils/tests/ProcessTracerTest.cpp",
+        "utils/tests/PidUtilsTest.cpp",
     ],
 
     cflags: [
@@ -449,6 +450,7 @@ cc_defaults {
         "libbase",
         "liblog",
         "liblzma",
+        "libprocinfo",
         "libunwindstack",
     ],
 
