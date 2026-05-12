@@ -647,6 +647,16 @@ cc_binary {
     ],
 }
 
+cc_binary {
+    name: "c++filt",
+    symlinks: ["rustfilt"],
+    defaults: ["libunwindstack_tools"],
+
+    srcs: [
+        "tools/demangle.cpp",
+    ],
+}
+
 //-------------------------------------------------------------------------
 // Benchmarks
 //-------------------------------------------------------------------------
