@@ -571,6 +571,13 @@ cc_fuzz {
         "tests/fuzz/UnwinderComponentCreator.cpp",
         "tests/fuzz/UnwinderFuzz.cpp",
     ],
+    fuzz_config: {
+        componentid: 119496,
+        users: "multi_user",
+        fuzzed_code_usage: "shipped",
+        vector: "local_no_privileges_required",
+        service_privilege: "nsi",
+    },
 }
 
 //-------------------------------------------------------------------------
