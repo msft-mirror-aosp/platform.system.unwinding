@@ -15,10 +15,8 @@
  */
 
 #include <pthread.h>
-#include <stdint.h>
 #include <string.h>
 #include <sys/types.h>
-#include <time.h>
 #include <ucontext.h>
 
 #include <chrono>
@@ -29,8 +27,8 @@
 
 namespace unwindstack {
 
-std::mutex ThreadEntry::entries_mutex_;
-std::map<pid_t, ThreadEntry*> ThreadEntry::entries_;
+[[clang::no_destroy]] std::mutex ThreadEntry::entries_mutex_;
+[[clang::no_destroy]] std::map<pid_t, ThreadEntry*> ThreadEntry::entries_;
 
 // Assumes that ThreadEntry::entries_mutex_ has already been locked before
 // creating a ThreadEntry object.
@@ -88,7 +86,8 @@ const char* ThreadEntry::GetWaitTypeName(WaitType type) {
 bool ThreadEntry::Wait(WaitType type, pid_t tid) {
   static const std::chrono::duration wait_time(std::chrono::seconds(10));
   std::unique_lock<std::mutex> lock(wait_mutex_);
-  if (wait_cond_.wait_for(lock, wait_time, [this, type] { return wait_value_ == type; })) {
+  if (wait_cond_.wait_for(lock, wait_time,
+                          [this, type]() REQUIRES(wait_mutex_) { return wait_value_ == type; })) {
     return true;
   } else {
     if (tid == 0) {

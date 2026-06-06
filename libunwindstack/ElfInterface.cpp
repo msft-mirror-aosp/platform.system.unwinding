@@ -70,7 +70,7 @@ bool ElfInterface::IsValidPc(uint64_t pc) {
   return false;
 }
 
-bool ElfInterface::GetTextRange(uint64_t* addr, uint64_t* size) {
+bool ElfInterface::GetTextRange(uint64_t* addr, uint64_t* size) const {
   if (text_size_ != 0) {
     *addr = text_addr_;
     *size = text_size_;

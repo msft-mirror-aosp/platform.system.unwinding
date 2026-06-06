@@ -24,6 +24,8 @@
 #include <string>
 #include <unordered_map>
 
+#include <android-base/thread_annotations.h>
+
 #include <unwindstack/Arch.h>
 #include <unwindstack/ElfInterface.h>
 #include <unwindstack/Memory.h>
@@ -46,9 +48,9 @@ class Elf {
 
   void Invalidate();
 
-  std::string GetSoname();
+  std::string GetSoname() EXCLUDES(lock_);
 
-  bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset);
+  bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset) EXCLUDES(lock_);
 
   bool GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offset);
 
@@ -57,7 +59,7 @@ class Elf {
   bool StepIfSignalHandler(uint64_t rel_pc, Regs* regs, Memory* process_memory);
 
   bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
-            bool* is_signal_frame);
+            bool* is_signal_frame) EXCLUDES(lock_);
 
   ElfInterface* CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory);
 
@@ -65,23 +67,23 @@ class Elf {
 
   std::string GetPrintableBuildID();
 
-  int64_t GetLoadBias() { return load_bias_; }
+  int64_t GetLoadBias() const { return load_bias_; }
 
   bool IsValidPc(uint64_t pc);
 
-  bool GetTextRange(uint64_t* addr, uint64_t* size);
+  bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
-  void GetLastError(ErrorData* data);
-  ErrorCode GetLastErrorCode();
-  uint64_t GetLastErrorAddress();
+  void GetLastError(ErrorData* data) const;
+  ErrorCode GetLastErrorCode() const;
+  uint64_t GetLastErrorAddress() const;
 
-  bool valid() { return valid_; }
+  bool valid() const { return valid_; }
 
-  uint32_t machine_type() { return machine_type_; }
+  uint32_t machine_type() const { return machine_type_; }
 
-  uint8_t class_type() { return class_type_; }
+  uint8_t class_type() const { return class_type_; }
 
-  ArchEnum arch() { return arch_; }
+  ArchEnum arch() const { return arch_; }
 
   std::shared_ptr<Memory> memory() { return memory_; }
 
@@ -103,14 +105,18 @@ class Elf {
   // it could cause crashes.
   static void SetCachingEnabled(bool enable);
 
-  static bool CachingEnabled() { return cache_enabled_; }
+  static bool CachingEnabled() REQUIRES(cache_lock_) { return cache_enabled_; }
 
-  static void CacheLock();
-  static void CacheUnlock();
-  static void CacheAdd(MapInfo* info);
-  static bool CacheGet(MapInfo* info);
+  static void CacheAdd(MapInfo* info) REQUIRES(cache_lock_);
+  static bool CacheGet(MapInfo* info) REQUIRES(cache_lock_);
 
   static std::string GetPrintableBuildID(std::string& build_id);
+
+  class SCOPED_CAPABILITY ScopedCacheLock {
+   public:
+    ScopedCacheLock() ACQUIRE(cache_lock_) { cache_lock_.lock(); }
+    ~ScopedCacheLock() RELEASE(cache_lock_) { cache_lock_.unlock(); }
+  };
 
  protected:
   bool valid_ = false;
@@ -125,10 +131,10 @@ class Elf {
 
   std::unique_ptr<ElfInterface> gnu_debugdata_interface_;
 
-  static bool cache_enabled_;
-  static std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>>*
-      cache_;
-  static std::mutex* cache_lock_;
+  static bool cache_enabled_ GUARDED_BY(cache_lock_);
+  static std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> cache_
+      GUARDED_BY(cache_lock_);
+  static std::mutex cache_lock_;
 };
 
 }  // namespace unwindstack

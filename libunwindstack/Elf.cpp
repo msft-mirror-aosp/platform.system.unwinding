@@ -14,18 +14,11 @@
  * limitations under the License.
  */
 
+#include <android-base/stringprintf.h>
 #include <elf.h>
 #include <inttypes.h>
 #include <string.h>
 #include <sys/mman.h>
-
-#include <memory>
-#include <mutex>
-#include <string>
-#include <utility>
-
-#include <android-base/stringprintf.h>
-
 #include <unwindstack/Elf.h>
 #include <unwindstack/ElfInterface.h>
 #include <unwindstack/Log.h>
@@ -34,7 +27,10 @@
 #include <unwindstack/Regs.h>
 #include <unwindstack/SharedString.h>
 
-#include <android-base/stringprintf.h>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
 
 #include "ElfInterfaceArm.h"
 #include "Symbols.h"
@@ -42,8 +38,9 @@
 namespace unwindstack {
 
 bool Elf::cache_enabled_;
-std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>>* Elf::cache_;
-std::mutex* Elf::cache_lock_;
+[[clang::no_destroy]] std::unordered_map<
+    std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> Elf::cache_;
+[[clang::no_destroy]] std::mutex Elf::cache_lock_;
 
 bool Elf::Init() {
   load_bias_ = 0;
@@ -157,7 +154,7 @@ std::string Elf::GetBuildID() {
   return interface_->GetBuildID();
 }
 
-void Elf::GetLastError(ErrorData* data) {
+void Elf::GetLastError(ErrorData* data) const {
   if (valid_) {
     *data = interface_->last_error();
   } else {
@@ -166,14 +163,14 @@ void Elf::GetLastError(ErrorData* data) {
   }
 }
 
-ErrorCode Elf::GetLastErrorCode() {
+ErrorCode Elf::GetLastErrorCode() const {
   if (valid_) {
     return interface_->LastErrorCode();
   }
   return ERROR_INVALID_ELF;
 }
 
-uint64_t Elf::GetLastErrorAddress() {
+uint64_t Elf::GetLastErrorAddress() const {
   if (valid_) {
     return interface_->LastErrorAddress();
   }
@@ -193,7 +190,8 @@ bool Elf::StepIfSignalHandler(uint64_t rel_pc, Regs* regs, Memory* process_memor
   return regs->StepIfSignalHandler(rel_pc - load_bias_, this, process_memory);
 }
 
-// The relative pc is always relative to the start of the map from which it comes.
+// The relative pc is always relative to the start of the map from which it
+// comes.
 bool Elf::Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
                bool* is_signal_frame) {
   if (!valid_) {
@@ -260,7 +258,7 @@ bool Elf::IsValidPc(uint64_t pc) {
   return false;
 }
 
-bool Elf::GetTextRange(uint64_t* addr, uint64_t* size) {
+bool Elf::GetTextRange(uint64_t* addr, uint64_t* size) const {
   if (!valid_) {
     return false;
   }
@@ -346,36 +344,25 @@ int64_t Elf::GetLoadBias(Memory* memory) {
 }
 
 void Elf::SetCachingEnabled(bool enable) {
+  ScopedCacheLock elf_cache_lock;
   if (!cache_enabled_ && enable) {
     cache_enabled_ = true;
-    cache_ =
-        new std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>>;
-    cache_lock_ = new std::mutex;
   } else if (cache_enabled_ && !enable) {
     cache_enabled_ = false;
-    delete cache_;
-    delete cache_lock_;
+    cache_.clear();
   }
-}
-
-void Elf::CacheLock() {
-  cache_lock_->lock();
-}
-
-void Elf::CacheUnlock() {
-  cache_lock_->unlock();
 }
 
 void Elf::CacheAdd(MapInfo* info) {
   if (!info->elf()->valid()) {
     return;
   }
-  (*cache_)[std::string(info->name())].emplace(info->elf_start_offset(), info->elf());
+  cache_[std::string(info->name())].emplace(info->elf_start_offset(), info->elf());
 }
 
 bool Elf::CacheGet(MapInfo* info) {
-  auto name_entry = cache_->find(std::string(info->name()));
-  if (name_entry == cache_->end()) {
+  auto name_entry = cache_.find(std::string(info->name()));
+  if (name_entry == cache_.end()) {
     return false;
   }
   // First look to see if there is a zero offset entry, this indicates
@@ -388,17 +375,12 @@ bool Elf::CacheGet(MapInfo* info) {
     elf_start_offset = info->offset();
     entry = offset_cache.find(elf_start_offset);
     if (entry == offset_cache.end()) {
-      // If this is an execute map, then see if the previous read-only
-      // map is the start of the elf.
-      if (!(info->flags() & PROT_EXEC)) {
+      // Look for the matching read-only map if it exists.
+      auto prev_read_only_map = info->GetPrevReadOnlyMap();
+      if (prev_read_only_map == nullptr) {
         return false;
       }
-      auto prev_map = info->GetPrevRealMap();
-      if (prev_map == nullptr || info->offset() <= prev_map->offset() ||
-          (prev_map->flags() != PROT_READ)) {
-        return false;
-      }
-      elf_start_offset = prev_map->offset();
+      elf_start_offset = prev_read_only_map->offset();
       entry = offset_cache.find(elf_start_offset);
       if (entry == offset_cache.end()) {
         return false;

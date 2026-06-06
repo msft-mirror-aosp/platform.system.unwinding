@@ -28,11 +28,10 @@
 #include <android-base/errno_restorer.h>
 #include <android-base/threads.h>
 
+#include <ThreadEntry.h>
 #include <unwindstack/Log.h>
 #include <unwindstack/Regs.h>
 #include <unwindstack/Unwinder.h>
-
-#include "ThreadEntry.h"
 
 namespace unwindstack {
 
@@ -83,21 +82,22 @@ ThreadUnwinder::ThreadUnwinder(size_t max_frames, const ThreadUnwinder* unwinder
   initted_ = unwinder->initted_;
 }
 
-ThreadEntry* ThreadUnwinder::SendSignalToThread(int signal, pid_t tid) {
-  static std::mutex action_mutex;
+bool ThreadUnwinder::SendSignalToThread(int signal, pid_t tid, ThreadEntry*& entry) {
+  [[clang::no_destroy]] static std::mutex action_mutex;
   std::lock_guard<std::mutex> guard(action_mutex);
 
-  ThreadEntry* entry = ThreadEntry::Get(tid);
-  entry->Lock();
+  ThreadEntry* thread_entry = ThreadEntry::Get(tid);
+  thread_entry->Lock();
   struct sigaction new_action = {.sa_sigaction = SignalHandler,
                                  .sa_flags = SA_RESTART | SA_SIGINFO | SA_ONSTACK};
   struct sigaction old_action = {};
   sigemptyset(&new_action.sa_mask);
   if (sigaction(signal, &new_action, &old_action) != 0) {
     Log::AsyncSafe("sigaction failed: %s", strerror(errno));
-    ThreadEntry::Remove(entry);
+    ThreadEntry::Remove(thread_entry);
     last_error_.code = ERROR_SYSTEM_CALL;
-    return nullptr;
+    entry = nullptr;
+    return false;
   }
 
   if (tgkill(getpid(), tid, signal) != 0) {
@@ -110,15 +110,17 @@ ThreadEntry* ThreadUnwinder::SendSignalToThread(int signal, pid_t tid) {
     }
 
     sigaction(signal, &old_action, nullptr);
-    ThreadEntry::Remove(entry);
-    return nullptr;
+    ThreadEntry::Remove(thread_entry);
+    entry = nullptr;
+    return false;
   }
 
   // Wait for the thread to get the ucontext. The number indicates
   // that we are waiting for the first Wake() call made by the thread.
-  bool wait_completed = entry->Wait(WAIT_FOR_UCONTEXT, tid);
+  bool wait_completed = thread_entry->Wait(WAIT_FOR_UCONTEXT, tid);
   if (wait_completed) {
-    return entry;
+    entry = thread_entry;
+    return true;
   }
 
   if (old_action.sa_sigaction == nullptr) {
@@ -141,9 +143,10 @@ ThreadEntry* ThreadUnwinder::SendSignalToThread(int signal, pid_t tid) {
     last_error_.code = ERROR_THREAD_TIMEOUT;
   }
 
-  ThreadEntry::Remove(entry);
+  ThreadEntry::Remove(thread_entry);
 
-  return nullptr;
+  entry = nullptr;
+  return false;
 }
 
 void ThreadUnwinder::UnwindWithSignal(int signal, pid_t tid, std::unique_ptr<Regs>* initial_regs,
@@ -159,8 +162,8 @@ void ThreadUnwinder::UnwindWithSignal(int signal, pid_t tid, std::unique_ptr<Reg
     return;
   }
 
-  ThreadEntry* entry = SendSignalToThread(signal, tid);
-  if (entry == nullptr) {
+  ThreadEntry* entry = nullptr;
+  if (!SendSignalToThread(signal, tid, entry)) {
     return;
   }
 

@@ -188,6 +188,98 @@ TEST(AndroidLocalUnwinderTest, suffix_ignore) {
   }
 }
 
+// Verify that the AndroidLocalUnwinder object defaults to not checking
+// the global elf cache.
+TEST(AndroidLocalUnwinderTest, verify_check_elf_cache_default) {
+  AndroidLocalUnwinder unwinder;
+  ASSERT_FALSE(unwinder.use_global_elf_cache());
+
+  ErrorData error;
+  ASSERT_TRUE(unwinder.Initialize(error));
+  EXPECT_FALSE(unwinder.GetMaps()->use_global_elf_cache());
+  for (auto map_info : *unwinder.GetMaps()) {
+    EXPECT_FALSE(map_info->use_global_elf_cache())
+        << "Failed on MapInfo " << map_info->name().c_str();
+  }
+}
+
+// Verify that the AndroidLocalUnwinder object set the check global
+// elf cache correctly.
+TEST(AndroidLocalUnwinderTest, verify_set_check_elf_cache) {
+  AndroidLocalUnwinder unwinder;
+  unwinder.set_use_global_elf_cache(true);
+  ASSERT_TRUE(unwinder.use_global_elf_cache());
+
+  ErrorData error;
+  ASSERT_TRUE(unwinder.Initialize(error));
+  EXPECT_TRUE(unwinder.GetMaps()->use_global_elf_cache());
+  for (auto map_info : *unwinder.GetMaps()) {
+    EXPECT_TRUE(map_info->use_global_elf_cache())
+        << "Failed on MapInfo " << map_info->name().c_str();
+  }
+}
+
+#if defined(__BIONIC__)
+TEST(AndroidLocalUnwinderTest, no_deadlock_with_fdtrack) {
+  constexpr size_t kNumIterations = 50;
+  constexpr size_t kNumThreadsPerIteration = 5;
+  constexpr size_t kNumFdOps = 100;
+
+  void* libfdtrack = dlopen("libfdtrack.so", RTLD_NOW);
+  ASSERT_TRUE(libfdtrack != nullptr);
+
+  std::atomic_bool create_stop;
+  std::thread create_thread([&create_stop] {
+    while (!create_stop) {
+      // Create a bunch of threads all doing open closes.
+      std::vector<std::thread*> threads;
+      for (size_t i = 0; i < kNumThreadsPerIteration; i++) {
+        threads.push_back(new std::thread([] {
+          for (size_t j = 0; j < kNumFdOps; j++) {
+            int fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
+            ASSERT_NE(-1, fd);
+            close(fd);
+          }
+        }));
+      }
+      for (auto thread : threads) {
+        thread->join();
+        delete thread;
+      }
+    }
+  });
+
+  for (size_t i = 0; i < kNumIterations; i++) {
+    std::atomic_bool stop;
+    std::atomic<pid_t> tid;
+    std::thread thread_to_unwind([&tid, &stop] {
+      tid = android::base::GetThreadId();
+      while (!stop) {
+        int fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
+        ASSERT_NE(-1, fd);
+        close(fd);
+      }
+    });
+
+    while (tid == 0);
+
+    std::thread unwind_thread([&tid] {
+      AndroidLocalUnwinder unwinder;
+      AndroidUnwinderData data;
+      ASSERT_TRUE(unwinder.Unwind(tid, data));
+      ASSERT_NE(data.error.code, ERROR_THREAD_TIMEOUT);
+    });
+    unwind_thread.join();
+
+    stop = true;
+    thread_to_unwind.join();
+  }
+
+  create_stop = true;
+  create_thread.join();
+}
+#endif
+
 TEST_F(AndroidUnwinderTest, verify_all_unwind_functions) {
   // Do not reuse the unwinder object to verify initialization is done
   // correctly.
@@ -220,7 +312,7 @@ TEST_F(AndroidUnwinderTest, verify_all_unwind_functions) {
           reinterpret_cast<arm64_ucontext_t*>(malloc(sizeof(arm64_ucontext_t)));
       ucontext = arm64_ucontext;
       memcpy(&arm64_ucontext->uc_mcontext.regs[0], regs->RawData(),
-             ARM64_REG_LAST * sizeof(uint64_t));
+             sizeof(arm64_ucontext->uc_mcontext.regs));
     } break;
     case ARCH_X86: {
       x86_ucontext_t* x86_ucontext =
@@ -262,7 +354,7 @@ TEST_F(AndroidUnwinderTest, verify_all_unwind_functions) {
           reinterpret_cast<riscv64_ucontext_t*>(malloc(sizeof(riscv64_ucontext_t)));
       ucontext = riscv64_ucontext;
       memcpy(&riscv64_ucontext->uc_mcontext.__gregs, regs->RawData(),
-             RISCV64_REG_REAL_COUNT * sizeof(uint64_t));
+             RISCV64_REG_LAST * sizeof(uint64_t));
     } break;
     default:
       ucontext = nullptr;
@@ -466,6 +558,41 @@ TEST_F(AndroidRemoteUnwinderTest, remote_get_ptrace_fails) {
   AndroidUnwinderData data;
   ASSERT_FALSE(unwinder.Unwind(data));
   EXPECT_EQ("Ptrace Call Failed", data.GetErrorString());
+}
+
+// Verify that the AndroidRemoteUnwinder object defaults to not checking
+// the global elf cache.
+TEST_F(AndroidRemoteUnwinderTest, verify_check_elf_cache_default) {
+  ASSERT_NO_FATAL_FAILURE(Fork());
+
+  AndroidRemoteUnwinder unwinder(pid_);
+  ASSERT_FALSE(unwinder.use_global_elf_cache());
+
+  ErrorData error;
+  ASSERT_TRUE(unwinder.Initialize(error));
+  EXPECT_FALSE(unwinder.GetMaps()->use_global_elf_cache());
+  for (auto map_info : *unwinder.GetMaps()) {
+    EXPECT_FALSE(map_info->use_global_elf_cache())
+        << "Failed on MapInfo " << map_info->name().c_str();
+  }
+}
+
+// Verify that the AndroidRemoteUnwinder object set the check global
+// elf cache correctly.
+TEST_F(AndroidRemoteUnwinderTest, verify_set_check_elf_cache) {
+  ASSERT_NO_FATAL_FAILURE(Fork());
+
+  AndroidRemoteUnwinder unwinder(pid_);
+  unwinder.set_use_global_elf_cache(true);
+  ASSERT_TRUE(unwinder.use_global_elf_cache());
+
+  ErrorData error;
+  ASSERT_TRUE(unwinder.Initialize(error));
+  EXPECT_TRUE(unwinder.GetMaps()->use_global_elf_cache());
+  for (auto map_info : *unwinder.GetMaps()) {
+    EXPECT_TRUE(map_info->use_global_elf_cache())
+        << "Failed on MapInfo " << map_info->name().c_str();
+  }
 }
 
 }  // namespace unwindstack

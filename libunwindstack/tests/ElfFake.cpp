@@ -30,8 +30,8 @@
 
 namespace unwindstack {
 
-std::deque<FunctionData> ElfInterfaceFake::functions_;
-std::deque<StepData> ElfInterfaceFake::steps_;
+[[clang::no_destroy]] std::deque<FunctionData> ElfInterfaceFake::functions_;
+[[clang::no_destroy]] std::deque<StepData> ElfInterfaceFake::steps_;
 
 bool ElfInterfaceFake::GetFunctionName(uint64_t, SharedString* name, uint64_t* offset) {
   if (functions_.empty()) {

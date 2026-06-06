@@ -95,8 +95,8 @@ class DwarfSection {
   iterator begin() { return iterator(this, 0); }
   iterator end() { return iterator(this, static_cast<size_t>(-1)); }
 
-  DwarfErrorCode LastErrorCode() { return last_error_.code; }
-  uint64_t LastErrorAddress() { return last_error_.address; }
+  DwarfErrorCode LastErrorCode() const { return last_error_.code; }
+  uint64_t LastErrorAddress() const { return last_error_.address; }
 
   virtual bool Init(const SectionInfo& info) = 0;
 

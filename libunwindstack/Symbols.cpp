@@ -47,9 +47,15 @@ Symbols::Symbols(uint64_t offset, uint64_t size, uint64_t entry_size, uint64_t s
   }
 }
 
+// It is important to filter our zero-sized functions since otherwise we can get
+// duplicate end addresses in the symbol table (e.g. if there is custom "end" symbol marker).
 template <typename SymType>
 static bool IsFunc(const SymType* entry) {
-  return entry->st_shndx != SHN_UNDEF && ELF32_ST_TYPE(entry->st_info) == STT_FUNC;
+  // Allow STT_NOTYPE since the arm64 vdso kernel has a valid function
+  // symbol set this way. Most symbol tables do not contain STT_NOTYPE
+  // values with a non-zero size so this should not extra invalid functions.
+  return entry->st_size != 0 && entry->st_shndx != SHN_UNDEF &&
+         (ELF32_ST_TYPE(entry->st_info) == STT_FUNC || ELF32_ST_TYPE(entry->st_info) == STT_NOTYPE);
 }
 
 // Binary search the symbol table to find function containing the given address.
@@ -129,9 +135,7 @@ void Symbols::BuildRemapTable(Memory* elf_memory) {
       SymType sym;
       memcpy(&sym, &buffer[offset], sizeof(SymType));  // Copy to ensure alignment.
       addrs.push_back(sym.st_value);  // Always insert so it is indexable by symbol index.
-      // NB: It is important to filter our zero-sized symbols since otherwise we can get
-      // duplicate end addresses in the table (e.g. if there is custom "end" symbol marker).
-      if (IsFunc(&sym) && sym.st_size != 0) {
+      if (IsFunc(&sym)) {
         remap_->push_back(symbol_idx);  // Indices of function symbols only.
       }
     }

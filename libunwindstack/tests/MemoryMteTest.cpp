@@ -19,8 +19,10 @@
 
 #include <gtest/gtest.h>
 
-#ifdef __ANDROID__
+#if defined(__BIONIC__)
 #include <bionic/mte.h>
+#else
+#define mte_supported() false
 #endif
 
 #include "ForkTest.h"
