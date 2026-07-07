@@ -125,10 +125,21 @@ std::shared_ptr<Memory> CreateMemoryFromCompressedSection(SectionInfo& info,
   if (info.size < sizeof(ChdrType)) {
     return nullptr;
   }
+  size_t end_offset;
+  if (__builtin_add_overflow(info.offset, info.size - 1, &end_offset)) {
+    // This indicates the elf is likely malformed.
+    return nullptr;
+  }
 
   uint8_t* compressed_data = elf_memory->GetPtr(info.offset);
   std::vector<uint8_t> compressed;
-  if (compressed_data == nullptr || elf_memory->GetPtr(info.offset + info.size - 1) == nullptr) {
+  if (compressed_data == nullptr || elf_memory->GetPtr(end_offset) == nullptr) {
+    // Verify the offset and size values by trying to read the first and last byte.
+    uint8_t byte;
+    if (elf_memory->Read(info.offset, &byte, 1) != 1 ||
+        elf_memory->Read(end_offset, &byte, 1) != 1) {
+      return nullptr;
+    }
     compressed.resize(info.size);
     if (!elf_memory->ReadFully(info.offset, compressed.data(), info.size)) {
       return nullptr;

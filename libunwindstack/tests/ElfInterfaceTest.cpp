@@ -2129,4 +2129,24 @@ TEST_F(ElfInterfaceTest, bad_compressed_debug_frame) {
   ASSERT_TRUE(elf.interface()->debug_frame() == nullptr);
 }
 
+TEST_F(ElfInterfaceTest, compressed_debug_frame_large_size) {
+  std::string lib_dir = TestGetFileDirectory() + "libs/";
+  // This contains a compressed debug_frame with a large size.
+  auto elf_memory = Memory::CreateFileMemory(lib_dir + "libc_zlib_large_size.so", 0);
+  Elf elf_zlib(elf_memory);
+  ASSERT_TRUE(elf_zlib.Init());
+  ASSERT_TRUE(elf_zlib.valid());
+  ASSERT_TRUE(elf_zlib.interface()->debug_frame() == nullptr);
+}
+
+TEST_F(ElfInterfaceTest, compressed_debug_frame_large_offset) {
+  std::string lib_dir = TestGetFileDirectory() + "libs/";
+  // This contains a compressed debug_frame with a large offset.
+  auto elf_memory = Memory::CreateFileMemory(lib_dir + "libc_zlib_large_offset.so", 0);
+  Elf elf_zlib(elf_memory);
+  ASSERT_TRUE(elf_zlib.Init());
+  ASSERT_TRUE(elf_zlib.valid());
+  ASSERT_TRUE(elf_zlib.interface()->debug_frame() == nullptr);
+}
+
 }  // namespace unwindstack
