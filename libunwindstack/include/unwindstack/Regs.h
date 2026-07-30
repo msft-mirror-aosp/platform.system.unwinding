@@ -43,8 +43,8 @@ class Regs {
   struct Location {
     Location(LocationEnum type, int16_t value) : type(type), value(value) {}
 
-    LocationEnum type;
-    int16_t value;
+    LocationEnum type = LOCATION_UNKNOWN;
+    int16_t value = 0;
   };
 
   Regs(uint16_t total_regs, const Location& return_loc)
@@ -103,10 +103,10 @@ class Regs {
 
  protected:
   // Total number of general purpose architectural registers.
-  uint16_t total_regs_;
+  uint16_t total_regs_ = 0;
   // Always >= total_regs_ and all numbers after total_regs_ are internal
   // only numbers that do not correspond to the Dwarf register number.
-  uint16_t total_all_regs_;
+  uint16_t total_all_regs_ = 0;
   Location return_loc_;
   uint64_t dex_pc_ = 0;
 };

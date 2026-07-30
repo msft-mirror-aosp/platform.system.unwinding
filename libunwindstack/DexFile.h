@@ -37,7 +37,7 @@ class Memory;
 
 class DexFile {
   struct Info {
-    uint32_t offset;  // Symbol start offset (relative to start of dex file).
+    uint32_t offset = 0;  // Symbol start offset (relative to start of dex file).
     SharedString name;
   };
 

@@ -219,14 +219,14 @@ bool ElfInterfaceImpl<ElfTypes>::ReadAllHeaders(int64_t* load_bias) {
 
 template <typename EhdrType, typename PhdrType>
 int64_t ElfInterface::GetLoadBias(Memory* memory) {
-  EhdrType ehdr;
+  EhdrType ehdr{};
   if (!memory->ReadFully(0, &ehdr, sizeof(ehdr))) {
     return false;
   }
 
   uint64_t offset = ehdr.e_phoff;
   for (size_t i = 0; i < ehdr.e_phnum; i++, offset += ehdr.e_phentsize) {
-    PhdrType phdr;
+    PhdrType phdr{};
     if (!memory->ReadFully(offset, &phdr, sizeof(phdr))) {
       return 0;
     }
@@ -631,15 +631,15 @@ void ElfInterfaceImpl<ElfTypes>::GetMaxSize(Memory* memory, uint64_t* size) {
 
 template <typename EhdrType, typename ShdrType>
 bool GetBuildIDInfo(Memory* memory, uint64_t* build_id_offset, uint64_t* build_id_size) {
-  EhdrType ehdr;
+  EhdrType ehdr{};
   if (!memory->ReadFully(0, &ehdr, sizeof(ehdr))) {
     return false;
   }
 
   uint64_t offset = ehdr.e_shoff;
-  uint64_t sec_offset;
-  uint64_t sec_size;
-  ShdrType shdr;
+  uint64_t sec_offset = 0;
+  uint64_t sec_size = 0;
+  ShdrType shdr{};
   if (ehdr.e_shstrndx >= ehdr.e_shnum) {
     return false;
   }
@@ -689,7 +689,7 @@ std::string ElfInterface::ReadBuildIDFromMemory(Memory* memory) {
     if (note_size - offset < sizeof(NhdrType)) {
       return "";
     }
-    NhdrType hdr;
+    NhdrType hdr{};
     if (!memory->ReadFully(note_offset + offset, &hdr, sizeof(hdr))) {
       return "";
     }

@@ -37,16 +37,16 @@ class Regs;
 class Symbols;
 
 struct LoadInfo {
-  uint64_t offset;
-  uint64_t table_offset;
-  size_t table_size;
+  uint64_t offset = 0;
+  uint64_t table_offset = 0;
+  size_t table_size = 0;
 };
 
 struct SectionInfo {
-  uint64_t offset;
-  uint64_t size;
-  uint64_t flags;
-  int64_t bias;
+  uint64_t offset = 0;
+  uint64_t size = 0;
+  uint64_t flags = 0;
+  int64_t bias = 0;
 };
 
 enum : uint8_t {

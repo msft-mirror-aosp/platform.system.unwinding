@@ -279,7 +279,7 @@ bool MemoryFileAtOffset::Init(const std::string& file, uint64_t offset, uint64_t
   if (fd == -1) {
     return false;
   }
-  struct stat buf;
+  struct stat buf{};
   if (fstat(fd, &buf) == -1) {
     return false;
   }

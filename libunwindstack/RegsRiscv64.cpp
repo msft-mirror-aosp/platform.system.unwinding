@@ -59,7 +59,7 @@ uint64_t RegsRiscv64::GetVlenbFromRemote(pid_t pid) {
   }
 
   // We only care about the state values, no need to get anything else.
-  struct riscv64_v_regset_state regs;
+  struct riscv64_v_regset_state regs{};
   struct iovec io = {.iov_base = &regs, .iov_len = sizeof(regs)};
   if (ptrace(PTRACE_GETREGSET, pid, NT_RISCV_VECTOR, reinterpret_cast<void*>(&io)) == -1) {
     Log::Error("Failed to get vlenb from target process %d: %d", pid, errno);

@@ -83,9 +83,9 @@ static inline const char* GetErrorCodeString(ErrorCode error) {
 }
 
 struct ErrorData {
-  ErrorCode code;
-  uint64_t address;  // Only valid when code is ERROR_MEMORY_INVALID.
-                     // Indicates the failing address.
+  ErrorCode code = ERROR_NONE;
+  uint64_t address = 0;  // Only valid when code is ERROR_MEMORY_INVALID.
+                         // Indicates the failing address.
 };
 
 }  // namespace unwindstack

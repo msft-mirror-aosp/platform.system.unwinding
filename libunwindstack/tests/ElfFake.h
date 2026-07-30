@@ -35,16 +35,16 @@ namespace unwindstack {
 
 struct StepData {
   StepData(uint64_t pc, uint64_t sp, bool finished) : pc(pc), sp(sp), finished(finished) {}
-  uint64_t pc;
-  uint64_t sp;
-  bool finished;
+  uint64_t pc = 0;
+  uint64_t sp = 0;
+  bool finished = false;
 };
 
 struct FunctionData {
   FunctionData(std::string name, uint64_t offset) : name(name), offset(offset) {}
 
   std::string name;
-  uint64_t offset;
+  uint64_t offset = 0;
 };
 
 class ElfFake : public Elf {

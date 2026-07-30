@@ -54,10 +54,10 @@ class MemoryTracker {
   uint64_t total_rss_bytes_ = 0;
   uint64_t min_rss_bytes_ = std::numeric_limits<uint64_t>::max();
   uint64_t max_rss_bytes_ = 0;
-  uint64_t rss_bytes_before_;
+  uint64_t rss_bytes_before_ = 0;
 #endif
   uint64_t total_alloc_bytes_ = 0;
   uint64_t min_alloc_bytes_ = std::numeric_limits<uint64_t>::max();
   uint64_t max_alloc_bytes_ = 0;
-  uint64_t alloc_bytes_before_;
+  uint64_t alloc_bytes_before_ = 0;
 };

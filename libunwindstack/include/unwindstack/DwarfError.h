@@ -34,8 +34,8 @@ enum DwarfErrorCode : uint8_t {
 };
 
 struct DwarfErrorData {
-  DwarfErrorCode code;
-  uint64_t address;
+  DwarfErrorCode code = DWARF_ERROR_NONE;
+  uint64_t address = 0;
 };
 
 }  // namespace unwindstack
