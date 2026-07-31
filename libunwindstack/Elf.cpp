@@ -412,7 +412,7 @@ std::string Elf::GetBuildID(Memory* memory) {
   return "";
 }
 
-std::string Elf::GetPrintableBuildID(std::string& build_id) {
+std::string Elf::GetPrintableBuildID(std::string_view build_id) {
   if (build_id.empty()) {
     return "";
   }

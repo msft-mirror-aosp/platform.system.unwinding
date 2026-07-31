@@ -110,7 +110,7 @@ class Elf {
   static void CacheAdd(MapInfo* info) REQUIRES(cache_lock_);
   static bool CacheGet(MapInfo* info) REQUIRES(cache_lock_);
 
-  static std::string GetPrintableBuildID(std::string& build_id);
+  static std::string GetPrintableBuildID(std::string_view build_id);
 
   class SCOPED_CAPABILITY ScopedCacheLock {
    public:

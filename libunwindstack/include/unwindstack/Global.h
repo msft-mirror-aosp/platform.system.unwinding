@@ -42,7 +42,7 @@ class Global {
   ArchEnum arch() const { return arch_; }
 
  protected:
-  bool Searchable(const std::string& name);
+  bool Searchable(std::string_view name);
   void FindAndReadVariable(Maps* maps, const char* variable);
 
   virtual bool ReadVariableData(uint64_t offset) = 0;
