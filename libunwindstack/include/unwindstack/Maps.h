@@ -22,6 +22,7 @@
 
 #include <functional>
 #include <memory>
+#include <shared_mutex>
 #include <string>
 #include <vector>
 
@@ -110,7 +111,7 @@ class LocalMaps : public RemoteMaps {
 
 class LocalUpdatableMaps : public Maps {
  public:
-  LocalUpdatableMaps();
+  LocalUpdatableMaps() = default;
   virtual ~LocalUpdatableMaps() = default;
 
   std::shared_ptr<MapInfo> Find(uint64_t pc) override;
@@ -124,7 +125,9 @@ class LocalUpdatableMaps : public Maps {
   bool Reparse(/*out*/ bool* any_changed = nullptr);
 
  private:
-  pthread_rwlock_t maps_rwlock_;
+  bool ReparseLocked(/*out*/ bool* any_changed = nullptr);
+
+  mutable std::shared_mutex maps_rwlock_;
 };
 
 class BufferMaps : public Maps {

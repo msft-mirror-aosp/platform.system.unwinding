@@ -138,44 +138,48 @@ const std::string LocalUpdatableMaps::GetMapsFile() const {
   return "/proc/self/maps";
 }
 
-LocalUpdatableMaps::LocalUpdatableMaps() : Maps() {
-  pthread_rwlock_init(&maps_rwlock_, nullptr);
-}
-
 std::shared_ptr<MapInfo> LocalUpdatableMaps::Find(uint64_t pc) {
-  pthread_rwlock_rdlock(&maps_rwlock_);
-  std::shared_ptr<MapInfo> map_info = Maps::Find(pc);
-  pthread_rwlock_unlock(&maps_rwlock_);
+  std::shared_ptr<MapInfo> map_info;
+  {
+    // Read-lock to safely query the maps.
+    std::shared_lock lock(maps_rwlock_);
+    map_info = Maps::Find(pc);
+  }
 
   if (map_info == nullptr) {
-    pthread_rwlock_wrlock(&maps_rwlock_);
+    // Write-lock (exclusive) to reparse and update the maps.
+    std::scoped_lock lock(maps_rwlock_);
     // This is guaranteed not to invalidate any previous MapInfo objects so
     // we don't need to worry about any MapInfo* values already in use.
-    if (Reparse()) {
+    if (ReparseLocked()) {
       map_info = Maps::Find(pc);
     }
-    pthread_rwlock_unlock(&maps_rwlock_);
   }
 
   return map_info;
 }
 
 bool LocalUpdatableMaps::Parse() {
-  pthread_rwlock_wrlock(&maps_rwlock_);
-  bool parsed = Maps::Parse();
-  pthread_rwlock_unlock(&maps_rwlock_);
-  return parsed;
+  // Write-lock (exclusive) to parse and populate the maps.
+  std::scoped_lock lock(maps_rwlock_);
+  return Maps::Parse();
 }
 
 void LocalUpdatableMaps::ForEachMapInfo(std::function<bool(MapInfo*)> const& find_var) {
-  pthread_rwlock_rdlock(&maps_rwlock_);
+  // Read-lock to safely iterate over the maps.
+  std::shared_lock lock(maps_rwlock_);
   for (const auto& info : maps_) {
     if (!find_var(info.get())) break;
   }
-  pthread_rwlock_unlock(&maps_rwlock_);
 }
 
 bool LocalUpdatableMaps::Reparse(/*out*/ bool* any_changed) {
+  // Write-lock (exclusive) to safely reparse maps.
+  std::scoped_lock lock(maps_rwlock_);
+  return ReparseLocked(any_changed);
+}
+
+bool LocalUpdatableMaps::ReparseLocked(/*out*/ bool* any_changed) {
   // New maps will be added at the end without deleting the old ones.
   size_t last_map_idx = maps_.size();
   if (!Maps::Parse()) {
