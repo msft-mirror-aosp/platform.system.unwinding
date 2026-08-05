@@ -51,7 +51,7 @@ class Memory {
   virtual void Clear() {}
 
   // Get pointer to directly access the data for buffers that support it.
-  virtual uint8_t* GetPtr(size_t /*addr*/ = 0) { return nullptr; }
+  virtual uint8_t* GetPtr(size_t /*addr*/ = 0) [[clang::lifetimebound]] { return nullptr; }
 
   virtual size_t Read(uint64_t addr, void* dst, size_t size) = 0;
   virtual long ReadTag(uint64_t) { return -1; }

@@ -57,7 +57,7 @@ class Regs {
 
   bool Is32Bit() { return ArchIs32Bit(Arch()); }
 
-  virtual void* RawData() = 0;
+  virtual void* RawData() [[clang::lifetimebound]] = 0;
   virtual uint64_t pc() = 0;
   virtual uint64_t sp() = 0;
 
@@ -118,9 +118,9 @@ class RegsImpl : public Regs {
       : Regs(total_regs, total_all_regs, return_loc), regs_(total_all_regs) {}
   virtual ~RegsImpl() = default;
 
-  inline AddressType& operator[](size_t reg) { return regs_[reg]; }
+  inline AddressType& operator[](size_t reg) [[clang::lifetimebound]] { return regs_[reg]; }
 
-  void* RawData() override { return regs_.data(); }
+  void* RawData() [[clang::lifetimebound]] override { return regs_.data(); }
 
   virtual void IterateRegisters(std::function<void(const char*, uint64_t)> fn) override {
     for (size_t i = 0; i < regs_.size(); ++i) {

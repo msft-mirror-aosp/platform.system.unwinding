@@ -73,7 +73,7 @@ class Unwinder {
 
   // Returns frames after unwinding.
   // Intentionally mutable (which can be used to swap in reserved memory before unwinding).
-  std::vector<FrameData>& frames() { return frames_; }
+  std::vector<FrameData>& frames() [[clang::lifetimebound]] { return frames_; }
 
   std::vector<FrameData> ConsumeFrames() {
     std::vector<FrameData> frames = std::move(frames_);
@@ -95,8 +95,8 @@ class Unwinder {
     regs_ = regs;
     arch_ = regs_ != nullptr ? regs->Arch() : ARCH_UNKNOWN;
   }
-  Maps* GetMaps() { return maps_; }
-  std::shared_ptr<Memory>& GetProcessMemory() { return process_memory_; }
+  Maps* GetMaps() [[clang::lifetimebound]] { return maps_; }
+  std::shared_ptr<Memory>& GetProcessMemory() [[clang::lifetimebound]] { return process_memory_; }
 
   // Disabling the resolving of names results in the function name being
   // set to an empty string and the function offset being set to zero.
@@ -106,7 +106,7 @@ class Unwinder {
 
   void SetDexFiles(DexFiles* dex_files);
 
-  const ErrorData& LastError() const { return last_error_; }
+  const ErrorData& LastError() const [[clang::lifetimebound]] { return last_error_; }
   ErrorCode LastErrorCode() const { return last_error_.code; }
   const char* LastErrorCodeString() const { return GetErrorCodeString(last_error_.code); }
   uint64_t LastErrorAddress() const { return last_error_.address; }

@@ -145,7 +145,7 @@ class MapInfo {
   // object. The invariant is that once the Elf object is set under the
   // lock in a MapInfo object it never changes and is not freed until
   // the MapInfo object is destructed.
-  inline Elf* GetElfObj() EXCLUDES(elf_mutex()) {
+  inline Elf* GetElfObj() [[clang::lifetimebound]] EXCLUDES(elf_mutex()) {
     std::lock_guard<std::mutex> guard(elf_mutex());
     return elf().get();
   }
@@ -164,11 +164,11 @@ class MapInfo {
   inline uint16_t flags() const { return flags_; }
   inline void set_flags(uint16_t value) { flags_ = value; }
 
-  inline SharedString& name() { return name_; }
+  inline SharedString& name() [[clang::lifetimebound]] { return name_; }
   inline void set_name(SharedString& value) { name_ = value; }
   inline void set_name(const char* value) { name_ = value; }
 
-  inline std::shared_ptr<Elf>& elf() { return GetElfFields().elf_; }
+  inline std::shared_ptr<Elf>& elf() [[clang::lifetimebound]] { return GetElfFields().elf_; }
   inline void set_elf(std::shared_ptr<Elf>& value) { GetElfFields().elf_ = value; }
   inline void set_elf(Elf* value) { GetElfFields().elf_.reset(value); }
 
@@ -178,10 +178,14 @@ class MapInfo {
   inline uint64_t elf_start_offset() { return GetElfFields().elf_start_offset_; }
   inline void set_elf_start_offset(uint64_t value) { GetElfFields().elf_start_offset_ = value; }
 
-  inline std::atomic_uint64_t& load_bias() { return GetElfFields().load_bias_; }
+  inline std::atomic_uint64_t& load_bias() [[clang::lifetimebound]] {
+    return GetElfFields().load_bias_;
+  }
   inline void set_load_bias(uint64_t value) { GetElfFields().load_bias_ = value; }
 
-  inline std::atomic<SharedString*>& build_id() { return GetElfFields().build_id_; }
+  inline std::atomic<SharedString*>& build_id() [[clang::lifetimebound]] {
+    return GetElfFields().build_id_;
+  }
   inline void set_build_id(SharedString* value) { GetElfFields().build_id_ = value; }
 
   inline bool memory_backed_elf() { return GetElfFields().memory_backed_elf_; }
@@ -232,7 +236,7 @@ class MapInfo {
   }
 
   // Returns elf_fields_. It will create the object if it is null.
-  ElfFields& GetElfFields();
+  ElfFields& GetElfFields() [[clang::lifetimebound]];
 
   bool use_global_elf_cache() const { return use_global_elf_cache_; }
 

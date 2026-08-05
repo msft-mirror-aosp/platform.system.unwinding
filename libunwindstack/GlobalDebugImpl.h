@@ -173,7 +173,7 @@ class GlobalDebugImpl : public GlobalDebugInterface<Symfile>, public Global {
     });
   }
 
-  Symfile* Find(Maps* maps, uint64_t pc) {
+  Symfile* Find(Maps* maps, uint64_t pc) [[clang::lifetimebound]] {
     // NB: If symfiles overlap in PC ranges (which can happen for both ELF and DEX),
     // this will check all of them and return one that also has a matching function.
     Symfile* result = nullptr;

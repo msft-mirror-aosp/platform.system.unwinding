@@ -70,12 +70,12 @@ class Maps {
   void Sort();
 
   typedef std::vector<std::shared_ptr<MapInfo>>::iterator iterator;
-  iterator begin() { return maps_.begin(); }
-  iterator end() { return maps_.end(); }
+  iterator begin() [[clang::lifetimebound]] { return maps_.begin(); }
+  iterator end() [[clang::lifetimebound]] { return maps_.end(); }
 
   typedef std::vector<std::shared_ptr<MapInfo>>::const_iterator const_iterator;
-  const_iterator begin() const { return maps_.begin(); }
-  const_iterator end() const { return maps_.end(); }
+  const_iterator begin() const [[clang::lifetimebound]] { return maps_.begin(); }
+  const_iterator end() const [[clang::lifetimebound]] { return maps_.end(); }
 
   size_t Total() const { return maps_.size(); }
 

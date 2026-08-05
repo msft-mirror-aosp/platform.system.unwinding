@@ -87,9 +87,11 @@ class Elf {
 
   std::shared_ptr<Memory> memory() { return memory_; }
 
-  ElfInterface* interface() { return interface_.get(); }
+  ElfInterface* interface() [[clang::lifetimebound]] { return interface_.get(); }
 
-  ElfInterface* gnu_debugdata_interface() { return gnu_debugdata_interface_.get(); }
+  ElfInterface* gnu_debugdata_interface() [[clang::lifetimebound]] {
+    return gnu_debugdata_interface_.get();
+  }
 
   static bool IsValidElf(Memory* memory);
 

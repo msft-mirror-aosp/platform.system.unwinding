@@ -72,11 +72,11 @@ class AndroidUnwinder {
 
   bool Initialize(ErrorData& error);
 
-  std::shared_ptr<Memory>& GetProcessMemory() { return process_memory_; }
-  unwindstack::Maps* GetMaps() { return maps_.get(); }
+  std::shared_ptr<Memory>& GetProcessMemory() [[clang::lifetimebound]] { return process_memory_; }
+  unwindstack::Maps* GetMaps() [[clang::lifetimebound]] { return maps_.get(); }
 
-  const JitDebug& GetJitDebug() { return *jit_debug_.get(); }
-  const DexFiles& GetDexFiles() { return *dex_files_.get(); }
+  const JitDebug& GetJitDebug() [[clang::lifetimebound]] { return *jit_debug_.get(); }
+  const DexFiles& GetDexFiles() [[clang::lifetimebound]] { return *dex_files_.get(); }
 
   std::string FormatFrame(const FrameData& frame) const;
 
