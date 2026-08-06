@@ -1852,4 +1852,21 @@ TEST_F(UnwinderDeathTest, set_dex_files_error) {
   ASSERT_DEATH(CreateDexFiles(ARCH_UNKNOWN, process_memory), "");
 }
 
+TEST_F(UnwinderTest, const_accessors) {
+  Maps maps;
+  std::shared_ptr<Memory> process_memory(new MemoryFake);
+  Unwinder unwinder(10, &maps, process_memory);
+
+  const Unwinder& const_unwinder = unwinder;
+
+  const Maps* const_maps = const_unwinder.GetMaps();
+  ASSERT_EQ(&maps, const_maps);
+
+  const std::shared_ptr<Memory>& const_memory = const_unwinder.GetProcessMemory();
+  ASSERT_EQ(process_memory, const_memory);
+
+  const std::vector<FrameData>& const_frames = const_unwinder.frames();
+  ASSERT_TRUE(const_frames.empty());
+}
+
 }  // namespace unwindstack
