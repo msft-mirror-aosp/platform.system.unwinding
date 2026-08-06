@@ -87,7 +87,7 @@ Symbols::Info* Symbols::BinarySearch(uint64_t addr, Memory* elf_memory, uint64_t
       // The elf data might be malformed.
       return nullptr;
     }
-    SymType sym;
+    SymType sym{};
     if (!elf_memory->ReadFully(offset, &sym, sizeof(sym))) {
       return nullptr;
     }
@@ -132,7 +132,7 @@ void Symbols::BuildRemapTable(Memory* elf_memory) {
     }
     for (uint64_t offset = 0; offset <= read_bytes - sizeof(SymType);
          offset += entry_size_, symbol_idx++) {
-      SymType sym;
+      SymType sym{};
       memcpy(&sym, &buffer[offset], sizeof(SymType));  // Copy to ensure alignment.
       addrs.push_back(sym.st_value);  // Always insert so it is indexable by symbol index.
       if (IsFunc(&sym)) {
@@ -171,7 +171,7 @@ bool Symbols::GetName(uint64_t addr, Memory* elf_memory, SharedString* name,
   }
   // Read and cache the symbol name.
   if (info->name.is_null()) {
-    SymType sym;
+    SymType sym{};
     uint32_t symbol_index = remap_.has_value() ? remap_.value()[info->index] : info->index;
     uint64_t offset = symbol_index * entry_size_;
     if (__builtin_add_overflow(offset, offset_, &offset)) {
@@ -214,7 +214,7 @@ bool Symbols::GetGlobal(Memory* elf_memory, const std::string& name, uint64_t* m
       // The elf data might be malformed.
       return false;
     }
-    SymType entry;
+    SymType entry{};
     if (!elf_memory->ReadFully(offset, &entry, sizeof(entry))) {
       return false;
     }

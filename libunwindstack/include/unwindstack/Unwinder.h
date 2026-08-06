@@ -41,11 +41,11 @@ class Elf;
 class ThreadEntry;
 
 struct FrameData {
-  size_t num;
+  size_t num = 0;
 
-  uint64_t rel_pc;
-  uint64_t pc;
-  uint64_t sp;
+  uint64_t rel_pc = 0;
+  uint64_t pc = 0;
+  uint64_t sp = 0;
 
   SharedString function_name;
   uint64_t function_offset = 0;
@@ -138,9 +138,9 @@ class Unwinder {
   FrameData* FillInFrame(std::shared_ptr<MapInfo>& map_info, Elf* elf, uint64_t rel_pc,
                          uint64_t pc_adjustment);
 
-  size_t max_frames_;
+  size_t max_frames_ = 0;
   Maps* maps_ = nullptr;
-  Regs* regs_;
+  Regs* regs_ = nullptr;
   std::vector<FrameData> frames_;
   std::shared_ptr<Memory> process_memory_;
   JitDebug* jit_debug_ = nullptr;
@@ -148,7 +148,7 @@ class Unwinder {
   bool resolve_names_ = true;
   bool display_build_id_ = false;
   ErrorData last_error_;
-  uint64_t warnings_;
+  uint64_t warnings_ = 0;
   ArchEnum arch_ = ARCH_UNKNOWN;
 };
 
@@ -171,7 +171,7 @@ class UnwinderFromPid : public Unwinder {
               const std::vector<std::string>* map_suffixes_to_ignore = nullptr) override;
 
  protected:
-  pid_t pid_;
+  pid_t pid_ = -1;
   std::unique_ptr<Maps> maps_ptr_;
   std::unique_ptr<JitDebug> jit_debug_ptr_;
   std::unique_ptr<DexFiles> dex_files_ptr_;

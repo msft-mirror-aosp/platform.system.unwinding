@@ -26,7 +26,8 @@ namespace unwindstack {
 // It is intended to be transparent std::string replacement in most cases.
 class SharedString {
  public:
-  SharedString() : data_() {}
+  ~SharedString() = default;
+  SharedString() = default;
   SharedString(std::string&& s) : data_(std::make_shared<const std::string>(std::move(s))) {}
   SharedString(const std::string& s) : SharedString(std::string(s)) {}
   SharedString(const char* s) : SharedString(std::string(s)) {}
@@ -44,7 +45,7 @@ class SharedString {
   operator std::string_view() const { return static_cast<const std::string&>(*this); }
 
  private:
-  std::shared_ptr<const std::string> data_;
+  std::shared_ptr<const std::string> data_{};
 
   // Wrap the std::string in a struct with a non-constexpr user-declared
   // constructor, ensuring that the static variable consistently uses dynamic

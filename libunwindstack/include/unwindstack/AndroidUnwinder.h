@@ -51,7 +51,7 @@ struct AndroidUnwinderData {
   std::vector<FrameData> frames;
   ErrorData error;
   std::optional<std::unique_ptr<Regs>> saved_initial_regs;
-  const std::optional<size_t> max_frames;
+  const std::optional<size_t> max_frames = std::nullopt;
   const bool show_all_frames = false;
 };
 
@@ -101,7 +101,7 @@ class AndroidUnwinder {
 
   virtual bool InternalUnwind(std::optional<pid_t> tid, AndroidUnwinderData& data) = 0;
 
-  pid_t pid_;
+  pid_t pid_ = -1;
 
   size_t max_frames_ = kMaxNumFrames;
   std::vector<std::string> initial_map_names_to_skip_;

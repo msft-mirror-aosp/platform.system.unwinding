@@ -123,9 +123,9 @@ class Elf {
   int64_t load_bias_ = 0;
   std::unique_ptr<ElfInterface> interface_;
   std::shared_ptr<Memory> memory_;
-  uint32_t machine_type_;
-  uint8_t class_type_;
-  ArchEnum arch_;
+  uint32_t machine_type_ = 0;
+  uint8_t class_type_ = 0;
+  ArchEnum arch_ = ARCH_UNKNOWN;
   // Protect calls that can modify internal state of the interface object.
   std::mutex lock_;
 

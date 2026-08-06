@@ -32,7 +32,7 @@ namespace unwindstack {
 
 // Assumes that ThreadEntry::entries_mutex_ has already been locked before
 // creating a ThreadEntry object.
-ThreadEntry::ThreadEntry(pid_t tid) : tid_(tid), ref_count_(1), wait_value_(0) {
+ThreadEntry::ThreadEntry(pid_t tid) : tid_(tid), ref_count_(1), wait_value_(0), ucontext_{} {
   // Add ourselves to the global list.
   entries_[tid_] = this;
 }

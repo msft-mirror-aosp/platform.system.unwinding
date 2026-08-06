@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  struct stat st;
+  struct stat st{};
   if (stat(argv[1], &st) == -1) {
     printf("Cannot stat %s: %s\n", argv[1], strerror(errno));
     return 1;

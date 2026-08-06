@@ -91,7 +91,7 @@ enum class ProcessMemoryFlag {
 // to initialize a single offline unwind sample.
 struct UnwindSampleInfo {
   std::string offline_files_dir;
-  ArchEnum arch;
+  ArchEnum arch = ARCH_UNKNOWN;
   std::string frame_info_filename = "output.txt";
   ProcessMemoryFlag memory_flag = ProcessMemoryFlag::kNone;
   bool create_maps = true;

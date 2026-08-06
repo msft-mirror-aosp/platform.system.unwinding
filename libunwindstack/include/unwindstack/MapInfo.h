@@ -80,8 +80,6 @@ class MapInfo {
   // Cached data for mapped ELF files.
   // We allocate this structure lazily since there are much fewer ELFs than maps.
   struct ElfFields {
-    ElfFields() : load_bias_(UINT64_MAX), build_id_(0) {}
-
     std::shared_ptr<Elf> elf_;
     // The offset of the beginning of this mapping to the beginning of the
     // ELF file.
@@ -94,12 +92,12 @@ class MapInfo {
     // shared libraries into a read-only and read-execute map.
     uint64_t elf_start_offset_ = 0;
 
-    std::atomic_uint64_t load_bias_;
+    std::atomic_uint64_t load_bias_{UINT64_MAX};
 
     // This is a pointer to a new'd std::string.
     // Using an atomic value means that we don't need to lock and will
     // make it easier to move to a fine grained lock in the future.
-    std::atomic<SharedString*> build_id_;
+    std::atomic<SharedString*> build_id_{nullptr};
 
     // Set to true if the elf file data is coming from memory.
     bool memory_backed_elf_ = false;
