@@ -88,22 +88,22 @@ class ElfInterface {
 
   virtual std::string GetSoname() = 0;
 
-  virtual bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* offset) = 0;
+  virtual bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* offset) const = 0;
 
-  virtual bool GetGlobalVariable(const std::string& name, uint64_t* memory_address) = 0;
+  virtual bool GetGlobalVariable(const std::string& name, uint64_t* memory_address) const = 0;
 
-  virtual std::string GetBuildID() = 0;
+  virtual std::string GetBuildID() const = 0;
 
   virtual bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
                     bool* is_signal_frame);
 
-  virtual bool IsValidPc(uint64_t pc);
+  virtual bool IsValidPc(uint64_t pc) const;
 
   bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
   std::shared_ptr<Memory> CreateGnuDebugdataMemory();
 
-  std::shared_ptr<Memory> memory() { return memory_; }
+  std::shared_ptr<Memory> memory() const { return memory_; }
 
   const std::unordered_map<uint64_t, LoadInfo>& pt_loads() const [[clang::lifetimebound]] {
     return pt_loads_;
@@ -131,7 +131,9 @@ class ElfInterface {
   uint64_t gnu_build_id_offset() const { return gnu_build_id_offset_; }
   uint64_t gnu_build_id_size() const { return gnu_build_id_size_; }
 
+  const DwarfSection* eh_frame() const [[clang::lifetimebound]] { return eh_frame_.get(); }
   DwarfSection* eh_frame() [[clang::lifetimebound]] { return eh_frame_.get(); }
+  const DwarfSection* debug_frame() const [[clang::lifetimebound]] { return debug_frame_.get(); }
   DwarfSection* debug_frame() [[clang::lifetimebound]] { return debug_frame_.get(); }
 
   const ErrorData& last_error() const [[clang::lifetimebound]] { return last_error_; }
@@ -207,11 +209,11 @@ class ElfInterfaceImpl : public ElfInterface {
 
   std::string GetSoname() override;
 
-  bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset) override;
+  bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset) const override;
 
-  bool GetGlobalVariable(const std::string& name, uint64_t* memory_address) override;
+  bool GetGlobalVariable(const std::string& name, uint64_t* memory_address) const override;
 
-  std::string GetBuildID() override { return ReadBuildID(); }
+  std::string GetBuildID() const override { return ReadBuildID(); }
 
   static void GetMaxSize(Memory* memory, uint64_t* size);
 
@@ -222,7 +224,7 @@ class ElfInterfaceImpl : public ElfInterface {
 
   void ReadSectionHeaders(const EhdrType& ehdr);
 
-  std::string ReadBuildID();
+  std::string ReadBuildID() const;
 };
 
 using ElfInterface32 = ElfInterfaceImpl<ElfTypes32>;

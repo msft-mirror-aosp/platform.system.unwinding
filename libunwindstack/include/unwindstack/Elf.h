@@ -52,9 +52,9 @@ class Elf {
 
   bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset) EXCLUDES(lock_);
 
-  bool GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offset);
+  bool GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offset) const;
 
-  uint64_t GetRelPc(uint64_t pc, MapInfo* map_info);
+  uint64_t GetRelPc(uint64_t pc, MapInfo* map_info) const;
 
   bool StepIfSignalHandler(uint64_t rel_pc, Regs* regs, Memory* process_memory);
 
@@ -63,13 +63,13 @@ class Elf {
 
   ElfInterface* CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory);
 
-  std::string GetBuildID();
+  std::string GetBuildID() const;
 
-  std::string GetPrintableBuildID();
+  std::string GetPrintableBuildID() const;
 
   int64_t GetLoadBias() const { return load_bias_; }
 
-  bool IsValidPc(uint64_t pc);
+  bool IsValidPc(uint64_t pc) const;
 
   bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
@@ -85,10 +85,14 @@ class Elf {
 
   ArchEnum arch() const { return arch_; }
 
-  std::shared_ptr<Memory> memory() { return memory_; }
+  std::shared_ptr<Memory> memory() const { return memory_; }
 
+  const ElfInterface* interface() const [[clang::lifetimebound]] { return interface_.get(); }
   ElfInterface* interface() [[clang::lifetimebound]] { return interface_.get(); }
 
+  const ElfInterface* gnu_debugdata_interface() const [[clang::lifetimebound]] {
+    return gnu_debugdata_interface_.get();
+  }
   ElfInterface* gnu_debugdata_interface() [[clang::lifetimebound]] {
     return gnu_debugdata_interface_.get();
   }

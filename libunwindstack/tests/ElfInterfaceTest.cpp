@@ -2149,4 +2149,34 @@ TEST_F(ElfInterfaceTest, compressed_debug_frame_large_offset) {
   ASSERT_TRUE(elf_zlib.interface()->debug_frame() == nullptr);
 }
 
+TEST_F(ElfInterfaceTest, const_headers_accessors) {
+  ElfInterface32Fake elf(memory_);
+
+  elf.FakeSetEhFrameInfo(SectionInfo{.offset = 0x10000});
+  elf.FakeSetDebugFrameInfo(SectionInfo{.offset = 0x20000});
+
+  fake_memory_->SetMemory(
+      0x10000, std::vector<uint8_t>{0x1, DW_EH_PE_udata2, DW_EH_PE_udata2, DW_EH_PE_udata2});
+  fake_memory_->SetData32(0x10004, 0x500);
+  fake_memory_->SetData32(0x10008, 250);
+
+  fake_memory_->SetMemory(
+      0x20000, std::vector<uint8_t>{0x1, DW_EH_PE_udata2, DW_EH_PE_udata2, DW_EH_PE_udata2});
+  fake_memory_->SetData32(0x20004, 0x500);
+  fake_memory_->SetData32(0x20008, 250);
+
+  elf.InitHeaders();
+
+  const ElfInterface32Fake& const_elf = elf;
+
+  const DwarfSection* const_eh_frame = const_elf.eh_frame();
+  ASSERT_TRUE(const_eh_frame != nullptr);
+
+  const DwarfSection* const_debug_frame = const_elf.debug_frame();
+  ASSERT_TRUE(const_debug_frame != nullptr);
+
+  std::shared_ptr<Memory> const_memory = const_elf.memory();
+  ASSERT_TRUE(const_memory != nullptr);
+}
+
 }  // namespace unwindstack

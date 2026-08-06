@@ -33,7 +33,7 @@ namespace unwindstack {
 [[clang::no_destroy]] std::deque<FunctionData> ElfInterfaceFake::functions_;
 [[clang::no_destroy]] std::deque<StepData> ElfInterfaceFake::steps_;
 
-bool ElfInterfaceFake::GetFunctionName(uint64_t, SharedString* name, uint64_t* offset) {
+bool ElfInterfaceFake::GetFunctionName(uint64_t, SharedString* name, uint64_t* offset) const {
   if (functions_.empty()) {
     return false;
   }
@@ -44,7 +44,7 @@ bool ElfInterfaceFake::GetFunctionName(uint64_t, SharedString* name, uint64_t* o
   return true;
 }
 
-bool ElfInterfaceFake::GetGlobalVariable(const std::string& global, uint64_t* offset) {
+bool ElfInterfaceFake::GetGlobalVariable(const std::string& global, uint64_t* offset) const {
   auto entry = globals_.find(global);
   if (entry == globals_.end()) {
     return false;
