@@ -105,7 +105,9 @@ class ElfInterface {
 
   std::shared_ptr<Memory> memory() { return memory_; }
 
-  const std::unordered_map<uint64_t, LoadInfo>& pt_loads() const { return pt_loads_; }
+  const std::unordered_map<uint64_t, LoadInfo>& pt_loads() const [[clang::lifetimebound]] {
+    return pt_loads_;
+  }
 
   void SetGnuDebugdataInterface(ElfInterface* interface) { gnu_debugdata_interface_ = interface; }
 
@@ -117,9 +119,11 @@ class ElfInterface {
   uint64_t data_vaddr_start() const { return data_vaddr_start_; }
   uint64_t data_vaddr_end() const { return data_vaddr_end_; }
 
-  const SectionInfo& eh_frame_hdr_info() const { return eh_frame_hdr_info_; }
-  const SectionInfo& eh_frame_info() const { return eh_frame_info_; }
-  const SectionInfo& debug_frame_info() const { return debug_frame_info_; }
+  const SectionInfo& eh_frame_hdr_info() const [[clang::lifetimebound]] {
+    return eh_frame_hdr_info_;
+  }
+  const SectionInfo& eh_frame_info() const [[clang::lifetimebound]] { return eh_frame_info_; }
+  const SectionInfo& debug_frame_info() const [[clang::lifetimebound]] { return debug_frame_info_; }
 
   uint64_t gnu_debugdata_offset() const { return gnu_debugdata_offset_; }
   uint64_t gnu_debugdata_size() const { return gnu_debugdata_size_; }
@@ -127,10 +131,10 @@ class ElfInterface {
   uint64_t gnu_build_id_offset() const { return gnu_build_id_offset_; }
   uint64_t gnu_build_id_size() const { return gnu_build_id_size_; }
 
-  DwarfSection* eh_frame() { return eh_frame_.get(); }
-  DwarfSection* debug_frame() { return debug_frame_.get(); }
+  DwarfSection* eh_frame() [[clang::lifetimebound]] { return eh_frame_.get(); }
+  DwarfSection* debug_frame() [[clang::lifetimebound]] { return debug_frame_.get(); }
 
-  const ErrorData& last_error() const { return last_error_; }
+  const ErrorData& last_error() const [[clang::lifetimebound]] { return last_error_; }
   ErrorCode LastErrorCode() const { return last_error_.code; }
   uint64_t LastErrorAddress() const { return last_error_.address; }
 

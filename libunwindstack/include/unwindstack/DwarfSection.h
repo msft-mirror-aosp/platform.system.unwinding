@@ -92,8 +92,8 @@ class DwarfSection {
     size_t index_ = 0;
   };
 
-  iterator begin() { return iterator(this, 0); }
-  iterator end() { return iterator(this, static_cast<size_t>(-1)); }
+  iterator begin() [[clang::lifetimebound]] { return iterator(this, 0); }
+  iterator end() [[clang::lifetimebound]] { return iterator(this, static_cast<size_t>(-1)); }
 
   DwarfErrorCode LastErrorCode() const { return last_error_.code; }
   uint64_t LastErrorAddress() const { return last_error_.address; }
@@ -106,7 +106,7 @@ class DwarfSection {
 
   virtual void GetFdes(std::vector<const DwarfFde*>* fdes) = 0;
 
-  virtual const DwarfFde* GetFdeFromPc(uint64_t pc) = 0;
+  virtual const DwarfFde* GetFdeFromPc(uint64_t pc) [[clang::lifetimebound]] = 0;
 
   virtual bool GetCfaLocationInfo(uint64_t pc, const DwarfFde* fde, DwarfLocations* loc_regs,
                                   ArchEnum arch) = 0;
@@ -140,11 +140,11 @@ class DwarfSectionImpl : public DwarfSection {
 
   bool Init(const SectionInfo& info) override;
 
-  const DwarfCie* GetCieFromOffset(uint64_t offset);
+  const DwarfCie* GetCieFromOffset(uint64_t offset) [[clang::lifetimebound]];
 
-  const DwarfFde* GetFdeFromOffset(uint64_t offset);
+  const DwarfFde* GetFdeFromOffset(uint64_t offset) [[clang::lifetimebound]];
 
-  const DwarfFde* GetFdeFromPc(uint64_t pc) override;
+  const DwarfFde* GetFdeFromPc(uint64_t pc) [[clang::lifetimebound]] override;
 
   void GetFdes(std::vector<const DwarfFde*>* fdes) override;
 
