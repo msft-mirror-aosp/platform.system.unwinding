@@ -28,11 +28,8 @@
 #include <unwindstack/MapInfo.h>
 #include <unwindstack/Maps.h>
 
-#include "ElfFake.h"
 #include "ElfTestUtils.h"
 #include "utils/MemoryFake.h"
-
-#include <inttypes.h>
 
 namespace unwindstack {
 
@@ -110,7 +107,7 @@ class ElfCacheTest : public ::testing::Test {
     for (auto& map_info : *maps_) {
       if (!map_info->name().empty()) {
         if (renames.contains(map_info->name())) {
-          // Replace the name with the temporary file name.
+          // Replace the name with the temporary filename.
           map_info->name() = renames.at(map_info->name());
         }
       }
@@ -119,7 +116,7 @@ class ElfCacheTest : public ::testing::Test {
     for (auto& map_info : *maps_no_elf_cache_) {
       if (!map_info->name().empty()) {
         if (renames.contains(map_info->name())) {
-          // Replace the name with the temporary file name.
+          // Replace the name with the temporary filename.
           map_info->name() = renames.at(map_info->name());
         }
       }
