@@ -36,7 +36,7 @@
 namespace unwindstack {
 
 bool MapInfo::ElfFileNotReadable() {
-  const std::string& map_name = name();
+  std::string_view map_name = name();
   return memory_backed_elf() && !map_name.empty() && map_name[0] != '[' &&
          !android::base::StartsWith(map_name, "/memfd:");
 }
@@ -392,12 +392,12 @@ MapInfo::~MapInfo() {
 std::string MapInfo::GetFullName() {
   Elf* elf_obj = GetElfObj();
   if (elf_obj == nullptr || elf_start_offset() == 0 || name().empty()) {
-    return name();
+    return std::string(name());
   }
 
   std::string soname = elf_obj->GetSoname();
   if (soname.empty()) {
-    return name();
+    return std::string(name());
   }
 
   std::string full_name(name());
@@ -462,8 +462,7 @@ MapInfo::ElfFields& MapInfo::GetElfFields() {
 }
 
 std::string MapInfo::GetPrintableBuildID() {
-  std::string raw_build_id = GetBuildID();
-  return Elf::GetPrintableBuildID(raw_build_id);
+  return Elf::GetPrintableBuildID(GetBuildID());
 }
 
 void MapInfo::InheritElfObject(std::shared_ptr<MapInfo>& prev_read_only_map) {

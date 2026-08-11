@@ -41,7 +41,7 @@ void Global::SetArch(ArchEnum arch) {
   }
 }
 
-bool Global::Searchable(const std::string& name) {
+bool Global::Searchable(std::string_view name) {
   if (search_libs_.empty()) {
     return true;
   }

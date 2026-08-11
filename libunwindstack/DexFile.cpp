@@ -96,7 +96,7 @@ std::shared_ptr<DexFile> DexFile::Create(uint64_t base_addr, uint64_t file_size,
   // system-wide profiling (essentially copying all dex files for all apps: hundreds of MBs).
   // This will cause missing symbols in the backtrace, however, that outcome is inevitable
   // anyway, since we can not obtain mini-debug-info for the deleted .oat files.
-  const std::string_view filename(info != nullptr ? info->name() : "");
+  const std::string_view filename(info != nullptr ? std::string_view(info->name()) : "");
   const std::string_view kDeleted("(deleted)");
   if (filename.size() >= kDeleted.size() &&
       filename.substr(filename.size() - kDeleted.size()) == kDeleted) {
@@ -135,7 +135,10 @@ bool DexFile::GetFunctionName(uint64_t dex_pc, SharedString* method_name, uint64
       size_t code_size, name_size;
       uint32_t offset = method.GetCodeOffset(&code_size);
       const char* name = method.GetQualifiedName(/*with_params=*/false, &name_size);
-      it = symbols_.emplace(offset + code_size, Info{offset, std::string(name, name_size)}).first;
+      it = symbols_
+               .emplace(offset + code_size,
+                        Info{offset, SharedString(std::string_view(name, name_size))})
+               .first;
     });
     if (found == 0) {
       return false;

@@ -170,7 +170,7 @@ bool Symbols::GetName(uint64_t addr, Memory* elf_memory, SharedString* name,
     return false;
   }
   // Read and cache the symbol name.
-  if (info->name.is_null()) {
+  if (!info->name.has_value()) {
     SymType sym{};
     uint32_t symbol_index = remap_.has_value() ? remap_.value()[info->index] : info->index;
     uint64_t offset = symbol_index * entry_size_;
@@ -191,7 +191,7 @@ bool Symbols::GetName(uint64_t addr, Memory* elf_memory, SharedString* name,
     }
     info->name = SharedString(std::move(symbol_name));
   }
-  *name = info->name;
+  *name = info->name.value();
   return true;
 }
 

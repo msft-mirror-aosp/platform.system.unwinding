@@ -35,7 +35,7 @@ class Symbols {
   struct Info {
     uint32_t size = 0;   // Symbol size in bytes.
     uint32_t index = 0;  // Index into *sorted* symbol table.
-    SharedString name;
+    std::optional<SharedString> name;
   };
 
  public:

@@ -431,6 +431,7 @@ cc_defaults {
         "tests/RegsRemoteTest.cpp",
         "tests/RegsStepIfSignalHandlerTest.cpp",
         "tests/RegsTest.cpp",
+        "tests/SharedStringTest.cpp",
         "tests/SymbolsTest.cpp",
         "tests/TestUtils.cpp",
         "tests/UnwindOfflineTest.cpp",
