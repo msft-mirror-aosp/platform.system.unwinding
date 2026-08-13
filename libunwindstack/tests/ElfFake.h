@@ -73,9 +73,9 @@ class ElfInterfaceFake : public ElfInterface {
   void InitHeaders() override {}
   std::string GetSoname() override { return fake_soname_; }
 
-  bool GetFunctionName(uint64_t, SharedString*, uint64_t*) override;
-  bool GetGlobalVariable(const std::string&, uint64_t*) override;
-  std::string GetBuildID() override { return fake_build_id_; }
+  bool GetFunctionName(uint64_t, SharedString*, uint64_t*) const override;
+  bool GetGlobalVariable(const std::string&, uint64_t*) const override;
+  std::string GetBuildID() const override { return fake_build_id_; }
 
   bool Step(uint64_t, Regs*, Memory*, bool*, bool*) override;
 

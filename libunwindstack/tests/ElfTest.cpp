@@ -332,12 +332,12 @@ class ElfInterfaceMock : public ElfInterface {
   bool Init(int64_t*) override { return false; }
   void InitHeaders() override {}
   std::string GetSoname() override { return ""; }
-  bool GetFunctionName(uint64_t, SharedString*, uint64_t*) override { return false; }
-  std::string GetBuildID() override { return ""; }
+  bool GetFunctionName(uint64_t, SharedString*, uint64_t*) const override { return false; }
+  std::string GetBuildID() const override { return ""; }
 
   MOCK_METHOD(bool, Step, (uint64_t, Regs*, Memory*, bool*, bool*), (override));
-  MOCK_METHOD(bool, GetGlobalVariable, (const std::string&, uint64_t*), (override));
-  MOCK_METHOD(bool, IsValidPc, (uint64_t), (override));
+  MOCK_METHOD(bool, GetGlobalVariable, (const std::string&, uint64_t*), (const, override));
+  MOCK_METHOD(bool, IsValidPc, (uint64_t), (const, override));
 
   void MockSetDataOffset(uint64_t offset) { data_offset_ = offset; }
   void MockSetDataVaddrStart(uint64_t vaddr) { data_vaddr_start_ = vaddr; }
@@ -538,6 +538,27 @@ TEST_F(ElfTest, error_code_valid) {
   EXPECT_EQ(0x1000U, error.address);
   EXPECT_EQ(ERROR_MEMORY_INVALID, elf.GetLastErrorCode());
   EXPECT_EQ(0x1000U, elf.GetLastErrorAddress());
+}
+
+TEST_F(ElfTest, const_interface_accessors) {
+  TestInitGnuDebugdata<Elf64_Ehdr, Elf64_Shdr>(ELFCLASS64, EM_AARCH64, true,
+                                               [&](uint64_t offset, const void* ptr, size_t size) {
+                                                 fake_memory_->SetMemory(offset, ptr, size);
+                                               });
+
+  Elf elf(elf_memory_);
+  ASSERT_TRUE(elf.Init());
+
+  const Elf& const_elf = elf;
+
+  const ElfInterface* const_interface = const_elf.interface();
+  ASSERT_TRUE(const_interface != nullptr);
+
+  const ElfInterface* const_gnu_debugdata_interface = const_elf.gnu_debugdata_interface();
+  ASSERT_TRUE(const_gnu_debugdata_interface != nullptr);
+
+  std::shared_ptr<Memory> const_memory = const_elf.memory();
+  ASSERT_TRUE(const_memory != nullptr);
 }
 
 TEST(ElfBuildIdTest, get_printable_build_id_empty) {

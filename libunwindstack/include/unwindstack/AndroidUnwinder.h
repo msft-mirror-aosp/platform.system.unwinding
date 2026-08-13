@@ -72,11 +72,15 @@ class AndroidUnwinder {
 
   bool Initialize(ErrorData& error);
 
+  const std::shared_ptr<Memory>& GetProcessMemory() const [[clang::lifetimebound]] {
+    return process_memory_;
+  }
   std::shared_ptr<Memory>& GetProcessMemory() [[clang::lifetimebound]] { return process_memory_; }
+  const unwindstack::Maps* GetMaps() const [[clang::lifetimebound]] { return maps_.get(); }
   unwindstack::Maps* GetMaps() [[clang::lifetimebound]] { return maps_.get(); }
 
-  const JitDebug& GetJitDebug() [[clang::lifetimebound]] { return *jit_debug_.get(); }
-  const DexFiles& GetDexFiles() [[clang::lifetimebound]] { return *dex_files_.get(); }
+  const JitDebug& GetJitDebug() const [[clang::lifetimebound]] { return *jit_debug_.get(); }
+  const DexFiles& GetDexFiles() const [[clang::lifetimebound]] { return *dex_files_.get(); }
 
   std::string FormatFrame(const FrameData& frame) const;
 
@@ -89,9 +93,9 @@ class AndroidUnwinder {
 
   // If use_global_elf_cache is false, even if the global elf cache has been
   // enabled, the elf cache will not be used.
-  // If this is true, it does not use the globel elf cache unless it has also
+  // If this is true, it does not use the global elf cache unless it has also
   // been enabled.
-  bool use_global_elf_cache() { return use_global_elf_cache_; }
+  bool use_global_elf_cache() const { return use_global_elf_cache_; }
   void set_use_global_elf_cache(bool use) { use_global_elf_cache_ = use; }
 
   static AndroidUnwinder* Create(pid_t pid);
