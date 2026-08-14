@@ -164,8 +164,9 @@ class MapInfo {
   inline uint16_t flags() const { return flags_; }
   inline void set_flags(uint16_t value) { flags_ = value; }
 
+  inline const SharedString& name() const [[clang::lifetimebound]] { return name_; }
   inline SharedString& name() [[clang::lifetimebound]] { return name_; }
-  inline void set_name(SharedString& value) { name_ = value; }
+  inline void set_name(const SharedString& value) { name_ = value; }
   inline void set_name(const char* value) { name_ = value; }
 
   inline std::shared_ptr<Elf>& elf() [[clang::lifetimebound]] { return GetElfFields().elf_; }
@@ -231,7 +232,7 @@ class MapInfo {
 
   // A blank map can have no name, or be a kernel named map [page size compat]
   // that should be skipped.
-  inline bool IsBlank() {
+  inline bool IsBlank() const {
     return offset() == 0 && flags() == 0 && (name().empty() || name() == "[page size compat]");
   }
 

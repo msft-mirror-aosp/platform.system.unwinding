@@ -46,7 +46,7 @@ ElfInterface::~ElfInterface() {
   }
 }
 
-bool ElfInterface::IsValidPc(uint64_t pc) {
+bool ElfInterface::IsValidPc(uint64_t pc) const {
   if (!pt_loads_.empty()) {
     for (auto& entry : pt_loads_) {
       uint64_t start = entry.second.table_offset;
@@ -293,7 +293,7 @@ void ElfInterfaceImpl<ElfTypes>::ReadProgramHeaders(const EhdrType& ehdr, int64_
 }
 
 template <typename ElfTypes>
-std::string ElfInterfaceImpl<ElfTypes>::ReadBuildID() {
+std::string ElfInterfaceImpl<ElfTypes>::ReadBuildID() const {
   // Ensure there is no overflow in any of the calulations below.
   uint64_t tmp;
   if (__builtin_add_overflow(gnu_build_id_offset_, gnu_build_id_size_, &tmp)) {
@@ -498,7 +498,7 @@ std::string ElfInterfaceImpl<ElfTypes>::GetSoname() {
 
 template <typename ElfTypes>
 bool ElfInterfaceImpl<ElfTypes>::GetFunctionName(uint64_t addr, SharedString* name,
-                                                 uint64_t* func_offset) {
+                                                 uint64_t* func_offset) const {
   if (symbols_.empty()) {
     return false;
   }
@@ -513,7 +513,7 @@ bool ElfInterfaceImpl<ElfTypes>::GetFunctionName(uint64_t addr, SharedString* na
 
 template <typename ElfTypes>
 bool ElfInterfaceImpl<ElfTypes>::GetGlobalVariable(const std::string& name,
-                                                   uint64_t* memory_address) {
+                                                   uint64_t* memory_address) const {
   if (symbols_.empty()) {
     return false;
   }

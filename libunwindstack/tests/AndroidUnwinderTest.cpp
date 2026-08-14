@@ -595,4 +595,27 @@ TEST_F(AndroidRemoteUnwinderTest, verify_set_check_elf_cache) {
   }
 }
 
+TEST(AndroidLocalUnwinderTest, const_accessors) {
+  AndroidLocalUnwinder unwinder;
+  ErrorData error;
+  ASSERT_TRUE(unwinder.Initialize(error));
+
+  const AndroidLocalUnwinder& const_unwinder = unwinder;
+
+  const std::shared_ptr<Memory>& const_memory = const_unwinder.GetProcessMemory();
+  ASSERT_TRUE(const_memory != nullptr);
+
+  const Maps* const_maps = const_unwinder.GetMaps();
+  ASSERT_TRUE(const_maps != nullptr);
+
+  const JitDebug& const_jit = const_unwinder.GetJitDebug();
+  (void)const_jit;
+
+  const DexFiles& const_dex = const_unwinder.GetDexFiles();
+  (void)const_dex;
+
+  bool const_cache = const_unwinder.use_global_elf_cache();
+  (void)const_cache;
+}
+
 }  // namespace unwindstack

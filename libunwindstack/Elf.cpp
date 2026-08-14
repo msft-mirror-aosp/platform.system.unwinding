@@ -101,7 +101,7 @@ std::string Elf::GetSoname() {
   return interface_->GetSoname();
 }
 
-uint64_t Elf::GetRelPc(uint64_t pc, MapInfo* map_info) {
+uint64_t Elf::GetRelPc(uint64_t pc, MapInfo* map_info) const {
   return pc - map_info->start() + load_bias_ + map_info->elf_offset();
 }
 
@@ -112,7 +112,7 @@ bool Elf::GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offs
                      gnu_debugdata_interface_->GetFunctionName(addr, name, func_offset)));
 }
 
-bool Elf::GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offset) {
+bool Elf::GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offset) const {
   if (!valid_) {
     return false;
   }
@@ -147,7 +147,7 @@ bool Elf::GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offs
   return false;
 }
 
-std::string Elf::GetBuildID() {
+std::string Elf::GetBuildID() const {
   if (!valid_) {
     return "";
   }
@@ -242,7 +242,7 @@ bool Elf::GetInfo(Memory* memory, uint64_t* size) {
   return true;
 }
 
-bool Elf::IsValidPc(uint64_t pc) {
+bool Elf::IsValidPc(uint64_t pc) const {
   if (!valid_ || (load_bias_ > 0 && pc < static_cast<uint64_t>(load_bias_))) {
     return false;
   }
@@ -424,7 +424,7 @@ std::string Elf::GetPrintableBuildID(std::string_view build_id) {
   return printable_build_id;
 }
 
-std::string Elf::GetPrintableBuildID() {
+std::string Elf::GetPrintableBuildID() const {
   std::string build_id = GetBuildID();
   return Elf::GetPrintableBuildID(build_id);
 }

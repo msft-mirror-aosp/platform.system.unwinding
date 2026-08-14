@@ -73,6 +73,7 @@ class Unwinder {
 
   // Returns frames after unwinding.
   // Intentionally mutable (which can be used to swap in reserved memory before unwinding).
+  const std::vector<FrameData>& frames() const [[clang::lifetimebound]] { return frames_; }
   std::vector<FrameData>& frames() [[clang::lifetimebound]] { return frames_; }
 
   std::vector<FrameData> ConsumeFrames() {
@@ -95,7 +96,11 @@ class Unwinder {
     regs_ = regs;
     arch_ = regs_ != nullptr ? regs->Arch() : ARCH_UNKNOWN;
   }
+  const Maps* GetMaps() const [[clang::lifetimebound]] { return maps_; }
   Maps* GetMaps() [[clang::lifetimebound]] { return maps_; }
+  const std::shared_ptr<Memory>& GetProcessMemory() const [[clang::lifetimebound]] {
+    return process_memory_;
+  }
   std::shared_ptr<Memory>& GetProcessMemory() [[clang::lifetimebound]] { return process_memory_; }
 
   // Disabling the resolving of names results in the function name being
