@@ -46,7 +46,7 @@ struct AndroidUnwinderData {
 
   void DemangleFunctionNames();
 
-  std::string GetErrorString();
+  [[nodiscard]] std::string GetErrorString();
 
   std::vector<FrameData> frames;
   ErrorData error;
@@ -75,7 +75,7 @@ class AndroidUnwinder {
   AndroidUnwinder(AndroidUnwinder&&) = delete;
   AndroidUnwinder& operator=(AndroidUnwinder&&) = delete;
 
-  bool Initialize(ErrorData& error);
+  [[nodiscard]] bool Initialize(ErrorData& error);
 
   const std::shared_ptr<Memory>& GetProcessMemory() const [[clang::lifetimebound]] {
     return process_memory_;
@@ -87,28 +87,29 @@ class AndroidUnwinder {
   const JitDebug& GetJitDebug() const [[clang::lifetimebound]] { return *jit_debug_.get(); }
   const DexFiles& GetDexFiles() const [[clang::lifetimebound]] { return *dex_files_.get(); }
 
-  std::string FormatFrame(const FrameData& frame) const;
+  [[nodiscard]] std::string FormatFrame(const FrameData& frame) const;
 
-  bool Unwind(AndroidUnwinderData& data);
-  bool Unwind(std::optional<pid_t> tid, AndroidUnwinderData& data);
-  bool Unwind(void* ucontext, AndroidUnwinderData& data);
-  bool Unwind(Regs* initial_regs, AndroidUnwinderData& data);
+  [[nodiscard]] bool Unwind(AndroidUnwinderData& data);
+  [[nodiscard]] bool Unwind(std::optional<pid_t> tid, AndroidUnwinderData& data);
+  [[nodiscard]] bool Unwind(void* ucontext, AndroidUnwinderData& data);
+  [[nodiscard]] bool Unwind(Regs* initial_regs, AndroidUnwinderData& data);
 
-  FrameData BuildFrameFromPcOnly(uint64_t pc);
+  [[nodiscard]] FrameData BuildFrameFromPcOnly(uint64_t pc);
 
   // If use_global_elf_cache is false, even if the global elf cache has been
   // enabled, the elf cache will not be used.
   // If this is true, it does not use the global elf cache unless it has also
   // been enabled.
-  bool use_global_elf_cache() const { return use_global_elf_cache_; }
+  [[nodiscard]] bool use_global_elf_cache() const { return use_global_elf_cache_; }
   void set_use_global_elf_cache(bool use) { use_global_elf_cache_ = use; }
 
-  static AndroidUnwinder* Create(pid_t pid);
+  [[nodiscard]] static AndroidUnwinder* Create(pid_t pid);
 
  protected:
-  virtual bool InternalInitialize(ErrorData& error) = 0;
+  [[nodiscard]] virtual bool InternalInitialize(ErrorData& error) = 0;
 
-  virtual bool InternalUnwind(std::optional<pid_t> tid, AndroidUnwinderData& data) = 0;
+  [[nodiscard]] virtual bool InternalUnwind(std::optional<pid_t> tid,
+                                            AndroidUnwinderData& data) = 0;
 
   pid_t pid_ = -1;
 
@@ -152,9 +153,9 @@ class AndroidLocalUnwinder : public AndroidUnwinder {
  protected:
   static constexpr const char* kUnwindstackLib = "libunwindstack.so";
 
-  bool InternalInitialize(ErrorData& error) override;
+  [[nodiscard]] bool InternalInitialize(ErrorData& error) override;
 
-  bool InternalUnwind(std::optional<pid_t> tid, AndroidUnwinderData& data) override;
+  [[nodiscard]] bool InternalUnwind(std::optional<pid_t> tid, AndroidUnwinderData& data) override;
 };
 
 class AndroidRemoteUnwinder : public AndroidUnwinder {
@@ -171,9 +172,9 @@ class AndroidRemoteUnwinder : public AndroidUnwinder {
   virtual ~AndroidRemoteUnwinder() = default;
 
  protected:
-  bool InternalInitialize(ErrorData& error) override;
+  [[nodiscard]] bool InternalInitialize(ErrorData& error) override;
 
-  bool InternalUnwind(std::optional<pid_t> tid, AndroidUnwinderData& data) override;
+  [[nodiscard]] bool InternalUnwind(std::optional<pid_t> tid, AndroidUnwinderData& data) override;
 };
 
 }  // namespace unwindstack

@@ -44,13 +44,13 @@ class Global {
 
   void SetArch(ArchEnum arch);
 
-  ArchEnum arch() const { return arch_; }
+  [[nodiscard]] ArchEnum arch() const { return arch_; }
 
  protected:
-  bool Searchable(std::string_view name);
+  [[nodiscard]] bool Searchable(std::string_view name);
   void FindAndReadVariable(Maps* maps, const char* variable);
 
-  virtual bool ReadVariableData(uint64_t offset) = 0;
+  [[nodiscard]] virtual bool ReadVariableData(uint64_t offset) = 0;
 
   virtual void ProcessArch() = 0;
 

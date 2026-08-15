@@ -114,7 +114,7 @@ static void BM_local_android_unwind_uncached_process_memory(benchmark::State& st
               unwindstack::AndroidLocalUnwinder* unwinder =
                   reinterpret_cast<unwindstack::AndroidLocalUnwinder*>(u);
               unwindstack::AndroidUnwinderData data;
-              unwinder->Unwind(data);
+              (void)unwinder->Unwind(data);
               return data.frames.size();
             },
             &unwinder) < 5) {
@@ -138,7 +138,7 @@ static void BM_local_android_unwind_cached_process_memory(benchmark::State& stat
               unwindstack::AndroidLocalUnwinder* unwinder =
                   reinterpret_cast<unwindstack::AndroidLocalUnwinder*>(u);
               unwindstack::AndroidUnwinderData data;
-              unwinder->Unwind(data);
+              (void)unwinder->Unwind(data);
               return data.frames.size();
             },
             &unwinder) < 5) {

@@ -51,46 +51,47 @@ class Elf {
 
   void InitGnuDebugdata();
 
-  void Invalidate();
+  [[clang::reinitializes]] void Invalidate();
 
-  std::string GetSoname() EXCLUDES(lock_);
+  [[nodiscard]] std::string GetSoname() EXCLUDES(lock_);
 
   bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset) EXCLUDES(lock_);
 
-  bool GetGlobalVariableOffset(const std::string& name, uint64_t* memory_offset) const;
+  [[nodiscard]] bool GetGlobalVariableOffset(const std::string& name,
+                                             uint64_t* memory_offset) const;
 
-  uint64_t GetRelPc(uint64_t pc, MapInfo* map_info) const;
+  [[nodiscard]] uint64_t GetRelPc(uint64_t pc, MapInfo* map_info) const;
 
-  bool StepIfSignalHandler(uint64_t rel_pc, Regs* regs, Memory* process_memory);
+  [[nodiscard]] bool StepIfSignalHandler(uint64_t rel_pc, Regs* regs, Memory* process_memory);
 
-  bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
-            bool* is_signal_frame) EXCLUDES(lock_);
+  [[nodiscard]] bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
+                          bool* is_signal_frame) EXCLUDES(lock_);
 
-  ElfInterface* CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory);
+  [[nodiscard]] ElfInterface* CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory);
 
-  std::string GetBuildID() const;
+  [[nodiscard]] std::string GetBuildID() const;
 
-  std::string GetPrintableBuildID() const;
+  [[nodiscard]] std::string GetPrintableBuildID() const;
 
-  int64_t GetLoadBias() const { return load_bias_; }
+  [[nodiscard]] int64_t GetLoadBias() const { return load_bias_; }
 
-  bool IsValidPc(uint64_t pc) const;
+  [[nodiscard]] bool IsValidPc(uint64_t pc) const;
 
-  bool GetTextRange(uint64_t* addr, uint64_t* size) const;
+  [[nodiscard]] bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
   void GetLastError(ErrorData* data) const;
-  ErrorCode GetLastErrorCode() const;
-  uint64_t GetLastErrorAddress() const;
+  [[nodiscard]] ErrorCode GetLastErrorCode() const;
+  [[nodiscard]] uint64_t GetLastErrorAddress() const;
 
-  bool valid() const { return valid_; }
+  [[nodiscard]] bool valid() const { return valid_; }
 
-  uint32_t machine_type() const { return machine_type_; }
+  [[nodiscard]] uint32_t machine_type() const { return machine_type_; }
 
-  uint8_t class_type() const { return class_type_; }
+  [[nodiscard]] uint8_t class_type() const { return class_type_; }
 
-  ArchEnum arch() const { return arch_; }
+  [[nodiscard]] ArchEnum arch() const { return arch_; }
 
-  std::shared_ptr<Memory> memory() const { return memory_; }
+  [[nodiscard]] std::shared_ptr<Memory> memory() const { return memory_; }
 
   const ElfInterface* interface() const [[clang::lifetimebound]] { return interface_.get(); }
   ElfInterface* interface() [[clang::lifetimebound]] { return interface_.get(); }
@@ -102,13 +103,13 @@ class Elf {
     return gnu_debugdata_interface_.get();
   }
 
-  static bool IsValidElf(Memory* memory);
+  [[nodiscard]] static bool IsValidElf(Memory* memory);
 
-  static bool GetInfo(Memory* memory, uint64_t* size);
+  [[nodiscard]] static bool GetInfo(Memory* memory, uint64_t* size);
 
-  static int64_t GetLoadBias(Memory* memory);
+  [[nodiscard]] static int64_t GetLoadBias(Memory* memory);
 
-  static std::string GetBuildID(Memory* memory);
+  [[nodiscard]] static std::string GetBuildID(Memory* memory);
 
   // Caching cannot be enabled/disabled while unwinding. It is assumed
   // that once enabled, it remains enabled while all unwinds are running.
@@ -116,12 +117,12 @@ class Elf {
   // it could cause crashes.
   static void SetCachingEnabled(bool enable);
 
-  static bool CachingEnabled() REQUIRES(cache_lock_) { return cache_enabled_; }
+  [[nodiscard]] static bool CachingEnabled() REQUIRES(cache_lock_) { return cache_enabled_; }
 
   static void CacheAdd(MapInfo* info) REQUIRES(cache_lock_);
-  static bool CacheGet(MapInfo* info) REQUIRES(cache_lock_);
+  [[nodiscard]] static bool CacheGet(MapInfo* info) REQUIRES(cache_lock_);
 
-  static std::string GetPrintableBuildID(std::string_view build_id);
+  [[nodiscard]] static std::string GetPrintableBuildID(std::string_view build_id);
 
   class SCOPED_CAPABILITY ScopedCacheLock {
    public:
