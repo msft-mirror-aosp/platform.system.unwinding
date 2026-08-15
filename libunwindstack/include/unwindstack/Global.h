@@ -37,6 +37,11 @@ class Global {
   Global(std::shared_ptr<Memory>& memory, const std::vector<std::string>& search_libs);
   virtual ~Global() = default;
 
+  Global(const Global&) = delete;
+  Global& operator=(const Global&) = delete;
+  Global(Global&&) = delete;
+  Global& operator=(Global&&) = delete;
+
   void SetArch(ArchEnum arch);
 
   ArchEnum arch() const { return arch_; }

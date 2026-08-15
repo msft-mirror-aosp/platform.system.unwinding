@@ -82,6 +82,11 @@ class ElfInterface {
   ElfInterface(std::shared_ptr<Memory>& memory) : memory_(memory) {}
   virtual ~ElfInterface();
 
+  ElfInterface(const ElfInterface&) = delete;
+  ElfInterface& operator=(const ElfInterface&) = delete;
+  ElfInterface(ElfInterface&&) = delete;
+  ElfInterface& operator=(ElfInterface&&) = delete;
+
   virtual bool Init(int64_t* load_bias) = 0;
 
   virtual void InitHeaders() = 0;

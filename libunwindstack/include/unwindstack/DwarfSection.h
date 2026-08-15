@@ -47,6 +47,11 @@ class DwarfSection {
   DwarfSection(std::shared_ptr<Memory>& memory);
   virtual ~DwarfSection() = default;
 
+  DwarfSection(const DwarfSection&) = delete;
+  DwarfSection& operator=(const DwarfSection&) = delete;
+  DwarfSection(DwarfSection&&) = delete;
+  DwarfSection& operator=(DwarfSection&&) = delete;
+
   class iterator {
    public:
     using iterator_category = std::bidirectional_iterator_tag;

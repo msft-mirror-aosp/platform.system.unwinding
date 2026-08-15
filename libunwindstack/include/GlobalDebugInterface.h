@@ -28,7 +28,13 @@ namespace unwindstack {
 template <typename Symfile>
 class GlobalDebugInterface {
  public:
-  virtual ~GlobalDebugInterface() {}
+  GlobalDebugInterface() = default;
+  virtual ~GlobalDebugInterface() = default;
+
+  GlobalDebugInterface(const GlobalDebugInterface&) = delete;
+  GlobalDebugInterface& operator=(const GlobalDebugInterface&) = delete;
+  GlobalDebugInterface(GlobalDebugInterface&&) = delete;
+  GlobalDebugInterface& operator=(GlobalDebugInterface&&) = delete;
 
   virtual bool GetFunctionName(Maps* maps, uint64_t pc, SharedString* name, uint64_t* offset) = 0;
 

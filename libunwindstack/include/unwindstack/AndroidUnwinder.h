@@ -70,6 +70,11 @@ class AndroidUnwinder {
         map_suffixes_to_ignore_(std::move(map_suffixes_to_ignore)) {}
   virtual ~AndroidUnwinder() = default;
 
+  AndroidUnwinder(const AndroidUnwinder&) = delete;
+  AndroidUnwinder& operator=(const AndroidUnwinder&) = delete;
+  AndroidUnwinder(AndroidUnwinder&&) = delete;
+  AndroidUnwinder& operator=(AndroidUnwinder&&) = delete;
+
   bool Initialize(ErrorData& error);
 
   const std::shared_ptr<Memory>& GetProcessMemory() const [[clang::lifetimebound]] {

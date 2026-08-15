@@ -66,6 +66,11 @@ class Unwinder {
 
   virtual ~Unwinder() = default;
 
+  Unwinder(const Unwinder&) = delete;
+  Unwinder& operator=(const Unwinder&) = delete;
+  Unwinder(Unwinder&&) = delete;
+  Unwinder& operator=(Unwinder&&) = delete;
+
   virtual void Unwind(const std::vector<std::string>* initial_map_names_to_skip = nullptr,
                       const std::vector<std::string>* map_suffixes_to_ignore = nullptr);
 

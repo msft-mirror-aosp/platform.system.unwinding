@@ -42,6 +42,11 @@ class Elf {
   Elf(std::shared_ptr<Memory>& memory) : memory_(memory) {}
   virtual ~Elf() = default;
 
+  Elf(const Elf&) = delete;
+  Elf& operator=(const Elf&) = delete;
+  Elf(Elf&&) = delete;
+  Elf& operator=(Elf&&) = delete;
+
   bool Init();
 
   void InitGnuDebugdata();
