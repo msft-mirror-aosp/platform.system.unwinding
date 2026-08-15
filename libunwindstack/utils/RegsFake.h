@@ -32,10 +32,10 @@ class RegsFake : public Regs {
       : Regs(total_regs, total_regs, Regs::Location(Regs::LOCATION_UNKNOWN, 0)) {}
   virtual ~RegsFake() = default;
 
-  ArchEnum Arch() override { return fake_arch_; }
+  ArchEnum Arch() const override { return fake_arch_; }
   void* RawData() override { return nullptr; }
-  uint64_t pc() override { return fake_pc_; }
-  uint64_t sp() override { return fake_sp_; }
+  uint64_t pc() const override { return fake_pc_; }
+  uint64_t sp() const override { return fake_sp_; }
   void set_pc(uint64_t pc) override { fake_pc_ = pc; }
   void set_sp(uint64_t sp) override { fake_sp_ = sp; }
 
@@ -47,9 +47,9 @@ class RegsFake : public Regs {
     return true;
   }
 
-  void IterateRegisters(std::function<void(const char*, uint64_t)>) override {}
+  void IterateRegisters(std::function<void(const char*, uint64_t)>) const override {}
 
-  bool Is32Bit() {
+  bool Is32Bit() const {
     CHECK(fake_arch_ != ARCH_UNKNOWN);
     return fake_arch_ == ARCH_ARM || fake_arch_ == ARCH_X86;
   }
@@ -61,7 +61,7 @@ class RegsFake : public Regs {
   void FakeSetReturnAddress(uint64_t return_address) { fake_return_address_ = return_address; }
   void FakeSetReturnAddressValid(bool valid) { fake_return_address_valid_ = valid; }
 
-  Regs* Clone() override { return nullptr; }
+  Regs* Clone() const override { return nullptr; }
 
  private:
   ArchEnum fake_arch_ = ARCH_UNKNOWN;
@@ -78,9 +78,9 @@ class RegsImplFake : public RegsImpl<TypeParam> {
       : RegsImpl<TypeParam>(total_regs, total_regs, Regs::Location(Regs::LOCATION_UNKNOWN, 0)) {}
   virtual ~RegsImplFake() = default;
 
-  ArchEnum Arch() override { return ARCH_UNKNOWN; }
-  uint64_t pc() override { return fake_pc_; }
-  uint64_t sp() override { return fake_sp_; }
+  ArchEnum Arch() const override { return ARCH_UNKNOWN; }
+  uint64_t pc() const override { return fake_pc_; }
+  uint64_t sp() const override { return fake_sp_; }
   void set_pc(uint64_t pc) override { fake_pc_ = pc; }
   void set_sp(uint64_t sp) override { fake_sp_ = sp; }
   void set_pseudo_reg(uint64_t reg) { fake_pseudo_reg_ = reg; }
@@ -95,7 +95,7 @@ class RegsImplFake : public RegsImpl<TypeParam> {
     fake_pseudo_reg_value_ = value;
     return true;
   }
-  bool GetPseudoRegister(uint16_t reg, uint64_t* value) override {
+  bool GetPseudoRegister(uint16_t reg, uint64_t* value) const override {
     if (fake_pseudo_reg_ != reg) {
       return false;
     }
@@ -103,7 +103,7 @@ class RegsImplFake : public RegsImpl<TypeParam> {
     return true;
   }
 
-  Regs* Clone() override { return nullptr; }
+  Regs* Clone() const override { return nullptr; }
 
  private:
   uint64_t fake_pc_ = 0;
