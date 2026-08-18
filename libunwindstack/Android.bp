@@ -739,3 +739,55 @@ cc_binary_host {
         "tests/GenGnuDebugdata.cpp",
     ],
 }
+
+cc_library_static {
+    name: "libadd_frame_pointer",
+    visibility: ["//visibility:public"],
+    vendor_available: true,
+    product_available: true,
+    recovery_available: true,
+    vendor_ramdisk_available: true,
+    ramdisk_available: true,
+    native_bridge_supported: true,
+    host_supported: true,
+    double_loadable: true,
+    min_sdk_version: "apex_inherit",
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+    srcs: [
+        "utils/FramePointerNote.cpp",
+    ],
+}
+
+cc_defaults {
+    name: "enable_frame_ptrs",
+    visibility: ["//visibility:public"],
+    multilib: {
+        lib64: {
+            cflags: [
+                "-fno-omit-frame-pointer",
+                "-mno-omit-leaf-frame-pointer",
+            ],
+            whole_static_libs: [
+                "libadd_frame_pointer",
+            ],
+        },
+    },
+}
+
+rust_defaults {
+    name: "enable_rust_frame_ptrs",
+    visibility: ["//visibility:public"],
+    multilib: {
+        lib64: {
+            flags: [
+                "-C force-frame-pointers=y",
+            ],
+            whole_static_libs: [
+                "libadd_frame_pointer",
+            ],
+        },
+    },
+}
