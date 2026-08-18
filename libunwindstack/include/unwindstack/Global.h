@@ -37,15 +37,20 @@ class Global {
   Global(std::shared_ptr<Memory>& memory, const std::vector<std::string>& search_libs);
   virtual ~Global() = default;
 
+  Global(const Global&) = delete;
+  Global& operator=(const Global&) = delete;
+  Global(Global&&) = delete;
+  Global& operator=(Global&&) = delete;
+
   void SetArch(ArchEnum arch);
 
-  ArchEnum arch() const { return arch_; }
+  [[nodiscard]] ArchEnum arch() const { return arch_; }
 
  protected:
-  bool Searchable(std::string_view name);
+  [[nodiscard]] bool Searchable(std::string_view name);
   void FindAndReadVariable(Maps* maps, const char* variable);
 
-  virtual bool ReadVariableData(uint64_t offset) = 0;
+  [[nodiscard]] virtual bool ReadVariableData(uint64_t offset) = 0;
 
   virtual void ProcessArch() = 0;
 

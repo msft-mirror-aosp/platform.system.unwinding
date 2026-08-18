@@ -92,8 +92,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
 
   // Run some additional logic that changes after unwind
   uint64_t pc = data_provider.ConsumeIntegral<uint64_t>();
-  unwinder.BuildFrameFromPcOnly(pc);
-  unwinder.ConsumeFrames();
+  static_cast<void>(unwinder.BuildFrameFromPcOnly(pc));
+  static_cast<void>(unwinder.ConsumeFrames());
   return 0;
 }
 }  // namespace unwindstack

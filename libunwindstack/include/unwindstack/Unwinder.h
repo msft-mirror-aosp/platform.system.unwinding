@@ -66,27 +66,32 @@ class Unwinder {
 
   virtual ~Unwinder() = default;
 
+  Unwinder(const Unwinder&) = delete;
+  Unwinder& operator=(const Unwinder&) = delete;
+  Unwinder(Unwinder&&) = delete;
+  Unwinder& operator=(Unwinder&&) = delete;
+
   virtual void Unwind(const std::vector<std::string>* initial_map_names_to_skip = nullptr,
                       const std::vector<std::string>* map_suffixes_to_ignore = nullptr);
 
-  size_t NumFrames() const { return frames_.size(); }
+  [[nodiscard]] size_t NumFrames() const { return frames_.size(); }
 
   // Returns frames after unwinding.
   // Intentionally mutable (which can be used to swap in reserved memory before unwinding).
   const std::vector<FrameData>& frames() const [[clang::lifetimebound]] { return frames_; }
   std::vector<FrameData>& frames() [[clang::lifetimebound]] { return frames_; }
 
-  std::vector<FrameData> ConsumeFrames() {
+  [[nodiscard]] std::vector<FrameData> ConsumeFrames() {
     std::vector<FrameData> frames = std::move(frames_);
     frames_.clear();
     return frames;
   }
 
-  std::string FormatFrame(size_t frame_num) const;
-  std::string FormatFrame(const FrameData& frame) const;
+  [[nodiscard]] std::string FormatFrame(size_t frame_num) const;
+  [[nodiscard]] std::string FormatFrame(const FrameData& frame) const;
 
-  static std::string FormatFrame(ArchEnum arch, const FrameData& frame,
-                                 bool display_build_id = true);
+  [[nodiscard]] static std::string FormatFrame(ArchEnum arch, const FrameData& frame,
+                                               bool display_build_id = true);
 
   void SetArch(ArchEnum arch) { arch_ = arch; }
 
@@ -112,19 +117,23 @@ class Unwinder {
   void SetDexFiles(DexFiles* dex_files);
 
   const ErrorData& LastError() const [[clang::lifetimebound]] { return last_error_; }
-  ErrorCode LastErrorCode() const { return last_error_.code; }
-  const char* LastErrorCodeString() const { return GetErrorCodeString(last_error_.code); }
-  uint64_t LastErrorAddress() const { return last_error_.address; }
-  uint64_t warnings() const { return warnings_; }
+  [[nodiscard]] ErrorCode LastErrorCode() const { return last_error_.code; }
+  [[nodiscard]] const char* LastErrorCodeString() const {
+    return GetErrorCodeString(last_error_.code);
+  }
+  [[nodiscard]] uint64_t LastErrorAddress() const { return last_error_.address; }
+  [[nodiscard]] uint64_t warnings() const { return warnings_; }
 
   // Builds a frame for symbolization using the maps from this unwinder. The
   // constructed frame contains just enough information to be used to symbolize
   // frames collected by frame-pointer unwinding that's done outside of
   // libunwindstack. This is used by tombstoned to symbolize frame pointer-based
   // stack traces that are collected by tools such as GWP-ASan and MTE.
-  static FrameData BuildFrameFromPcOnly(uint64_t pc, ArchEnum arch, Maps* maps, JitDebug* jit_debug,
-                                        std::shared_ptr<Memory> process_memory, bool resolve_names);
-  FrameData BuildFrameFromPcOnly(uint64_t pc);
+  [[nodiscard]] static FrameData BuildFrameFromPcOnly(uint64_t pc, ArchEnum arch, Maps* maps,
+                                                      JitDebug* jit_debug,
+                                                      std::shared_ptr<Memory> process_memory,
+                                                      bool resolve_names);
+  [[nodiscard]] FrameData BuildFrameFromPcOnly(uint64_t pc);
 
  protected:
   Unwinder(size_t max_frames, Maps* maps = nullptr) : max_frames_(max_frames), maps_(maps) {}
@@ -133,7 +142,7 @@ class Unwinder {
   Unwinder(size_t max_frames, ArchEnum arch, Maps* maps, std::shared_ptr<Memory>& process_memory)
       : max_frames_(max_frames), maps_(maps), process_memory_(process_memory), arch_(arch) {}
 
-  void ClearErrors() {
+  [[clang::reinitializes]] void ClearErrors() {
     warnings_ = WARNING_NONE;
     last_error_.code = ERROR_NONE;
     last_error_.address = 0;
@@ -199,7 +208,8 @@ class ThreadUnwinder : public UnwinderFromPid {
                         const std::vector<std::string>* map_suffixes_to_ignore = nullptr);
 
  protected:
-  bool SendSignalToThread(int signal, pid_t tid, ThreadEntry*& entry) TRY_ACQUIRE(true, *entry);
+  [[nodiscard]] bool SendSignalToThread(int signal, pid_t tid, ThreadEntry*& entry)
+      TRY_ACQUIRE(true, *entry);
 };
 
 }  // namespace unwindstack

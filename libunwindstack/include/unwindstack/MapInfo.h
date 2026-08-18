@@ -201,7 +201,7 @@ class MapInfo {
   // This function guarantees it will never return nullptr.
   // We can't do thread-safety-check because of nested lock.
   Elf* GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum expected_arch)
-      EXCLUDES(elf_mutex());
+      [[clang::lifetimebound]] EXCLUDES(elf_mutex());
 
   // Guaranteed to return the proper value if GetElf() has been called.
   uint64_t GetLoadBias();

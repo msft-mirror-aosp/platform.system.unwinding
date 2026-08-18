@@ -82,28 +82,34 @@ class ElfInterface {
   ElfInterface(std::shared_ptr<Memory>& memory) : memory_(memory) {}
   virtual ~ElfInterface();
 
+  ElfInterface(const ElfInterface&) = delete;
+  ElfInterface& operator=(const ElfInterface&) = delete;
+  ElfInterface(ElfInterface&&) = delete;
+  ElfInterface& operator=(ElfInterface&&) = delete;
+
   virtual bool Init(int64_t* load_bias) = 0;
 
   virtual void InitHeaders() = 0;
 
-  virtual std::string GetSoname() = 0;
+  [[nodiscard]] virtual std::string GetSoname() = 0;
 
   virtual bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* offset) const = 0;
 
-  virtual bool GetGlobalVariable(const std::string& name, uint64_t* memory_address) const = 0;
+  [[nodiscard]] virtual bool GetGlobalVariable(const std::string& name,
+                                               uint64_t* memory_address) const = 0;
 
-  virtual std::string GetBuildID() const = 0;
+  [[nodiscard]] virtual std::string GetBuildID() const = 0;
 
-  virtual bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
-                    bool* is_signal_frame);
+  [[nodiscard]] virtual bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory,
+                                  bool* finished, bool* is_signal_frame);
 
-  virtual bool IsValidPc(uint64_t pc) const;
+  [[nodiscard]] virtual bool IsValidPc(uint64_t pc) const;
 
-  bool GetTextRange(uint64_t* addr, uint64_t* size) const;
+  [[nodiscard]] bool GetTextRange(uint64_t* addr, uint64_t* size) const;
 
-  std::shared_ptr<Memory> CreateGnuDebugdataMemory();
+  [[nodiscard]] std::shared_ptr<Memory> CreateGnuDebugdataMemory();
 
-  std::shared_ptr<Memory> memory() const { return memory_; }
+  [[nodiscard]] std::shared_ptr<Memory> memory() const { return memory_; }
 
   const std::unordered_map<uint64_t, LoadInfo>& pt_loads() const [[clang::lifetimebound]] {
     return pt_loads_;
@@ -111,13 +117,13 @@ class ElfInterface {
 
   void SetGnuDebugdataInterface(ElfInterface* interface) { gnu_debugdata_interface_ = interface; }
 
-  uint64_t dynamic_offset() const { return dynamic_offset_; }
-  uint64_t dynamic_vaddr_start() const { return dynamic_vaddr_start_; }
-  uint64_t dynamic_vaddr_end() const { return dynamic_vaddr_end_; }
+  [[nodiscard]] uint64_t dynamic_offset() const { return dynamic_offset_; }
+  [[nodiscard]] uint64_t dynamic_vaddr_start() const { return dynamic_vaddr_start_; }
+  [[nodiscard]] uint64_t dynamic_vaddr_end() const { return dynamic_vaddr_end_; }
 
-  uint64_t data_offset() const { return data_offset_; }
-  uint64_t data_vaddr_start() const { return data_vaddr_start_; }
-  uint64_t data_vaddr_end() const { return data_vaddr_end_; }
+  [[nodiscard]] uint64_t data_offset() const { return data_offset_; }
+  [[nodiscard]] uint64_t data_vaddr_start() const { return data_vaddr_start_; }
+  [[nodiscard]] uint64_t data_vaddr_end() const { return data_vaddr_end_; }
 
   const SectionInfo& eh_frame_hdr_info() const [[clang::lifetimebound]] {
     return eh_frame_hdr_info_;
@@ -125,11 +131,11 @@ class ElfInterface {
   const SectionInfo& eh_frame_info() const [[clang::lifetimebound]] { return eh_frame_info_; }
   const SectionInfo& debug_frame_info() const [[clang::lifetimebound]] { return debug_frame_info_; }
 
-  uint64_t gnu_debugdata_offset() const { return gnu_debugdata_offset_; }
-  uint64_t gnu_debugdata_size() const { return gnu_debugdata_size_; }
+  [[nodiscard]] uint64_t gnu_debugdata_offset() const { return gnu_debugdata_offset_; }
+  [[nodiscard]] uint64_t gnu_debugdata_size() const { return gnu_debugdata_size_; }
 
-  uint64_t gnu_build_id_offset() const { return gnu_build_id_offset_; }
-  uint64_t gnu_build_id_size() const { return gnu_build_id_size_; }
+  [[nodiscard]] uint64_t gnu_build_id_offset() const { return gnu_build_id_offset_; }
+  [[nodiscard]] uint64_t gnu_build_id_size() const { return gnu_build_id_size_; }
 
   const DwarfSection* eh_frame() const [[clang::lifetimebound]] { return eh_frame_.get(); }
   DwarfSection* eh_frame() [[clang::lifetimebound]] { return eh_frame_.get(); }
@@ -137,14 +143,14 @@ class ElfInterface {
   DwarfSection* debug_frame() [[clang::lifetimebound]] { return debug_frame_.get(); }
 
   const ErrorData& last_error() const [[clang::lifetimebound]] { return last_error_; }
-  ErrorCode LastErrorCode() const { return last_error_.code; }
-  uint64_t LastErrorAddress() const { return last_error_.address; }
+  [[nodiscard]] ErrorCode LastErrorCode() const { return last_error_.code; }
+  [[nodiscard]] uint64_t LastErrorAddress() const { return last_error_.address; }
 
   template <typename EhdrType, typename PhdrType>
-  static int64_t GetLoadBias(Memory* memory);
+  [[nodiscard]] static int64_t GetLoadBias(Memory* memory);
 
   template <typename EhdrType, typename ShdrType, typename NhdrType>
-  static std::string ReadBuildIDFromMemory(Memory* memory);
+  [[nodiscard]] static std::string ReadBuildIDFromMemory(Memory* memory);
 
  protected:
   virtual void HandleUnknownType(uint32_t, uint64_t, uint64_t) {}
@@ -207,24 +213,25 @@ class ElfInterfaceImpl : public ElfInterface {
 
   void InitHeaders() override;
 
-  std::string GetSoname() override;
+  [[nodiscard]] std::string GetSoname() override;
 
   bool GetFunctionName(uint64_t addr, SharedString* name, uint64_t* func_offset) const override;
 
-  bool GetGlobalVariable(const std::string& name, uint64_t* memory_address) const override;
+  [[nodiscard]] bool GetGlobalVariable(const std::string& name,
+                                       uint64_t* memory_address) const override;
 
-  std::string GetBuildID() const override { return ReadBuildID(); }
+  [[nodiscard]] std::string GetBuildID() const override { return ReadBuildID(); }
 
   static void GetMaxSize(Memory* memory, uint64_t* size);
 
  protected:
-  bool ReadAllHeaders(int64_t* load_bias);
+  [[nodiscard]] bool ReadAllHeaders(int64_t* load_bias);
 
   void ReadProgramHeaders(const EhdrType& ehdr, int64_t* load_bias);
 
   void ReadSectionHeaders(const EhdrType& ehdr);
 
-  std::string ReadBuildID() const;
+  [[nodiscard]] std::string ReadBuildID() const;
 };
 
 using ElfInterface32 = ElfInterfaceImpl<ElfTypes32>;

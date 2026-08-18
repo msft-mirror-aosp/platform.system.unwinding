@@ -82,7 +82,7 @@ static inline const char* GetErrorCodeString(ErrorCode error) {
   }
 }
 
-struct ErrorData {
+struct [[nodiscard]] ErrorData {
   ErrorCode code = ERROR_NONE;
   uint64_t address = 0;  // Only valid when code is ERROR_MEMORY_INVALID.
                          // Indicates the failing address.

@@ -33,7 +33,7 @@ enum DwarfErrorCode : uint8_t {
   DWARF_ERROR_NO_FDES,
 };
 
-struct DwarfErrorData {
+struct [[nodiscard]] DwarfErrorData {
   DwarfErrorCode code = DWARF_ERROR_NONE;
   uint64_t address = 0;
 };
