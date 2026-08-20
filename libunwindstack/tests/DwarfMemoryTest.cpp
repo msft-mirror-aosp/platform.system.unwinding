@@ -43,6 +43,10 @@ class DwarfMemoryTest : public ::testing::Test {
   template <typename AddressType>
   void ReadEncodedValue_leb128();
   template <typename AddressType>
+  void ReadEncodedValue_leb128_cant_read_enough_bytes();
+  template <typename AddressType>
+  void ReadEncodedValue_leb128_does_not_terminate();
+  template <typename AddressType>
   void ReadEncodedValue_data1();
   template <typename AddressType>
   void ReadEncodedValue_data2();
@@ -122,6 +126,32 @@ TEST_F(DwarfMemoryTest, ReadSigned_check) {
   ASSERT_EQ(static_cast<int64_t>(5000000000000), static_cast<int64_t>(value));
 }
 
+TEST_F(DwarfMemoryTest, ReadBytes_cant_read_enough_bytes) {
+  uint8_t bytes[4];
+  ASSERT_FALSE(dwarf_mem_->ReadBytes(bytes, 4));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x10, 0x20});
+  ASSERT_FALSE(dwarf_mem_->ReadBytes(bytes, 4));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+}
+
+TEST_F(DwarfMemoryTest, ReadSigned_cant_read_enough_bytes) {
+  uint64_t value;
+
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int8_t>(&value));
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int16_t>(&value));
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int32_t>(&value));
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int64_t>(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x10});
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int16_t>(&value));
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int32_t>(&value));
+  ASSERT_FALSE(dwarf_mem_->ReadSigned<int64_t>(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+}
+
 TEST_F(DwarfMemoryTest, ReadULEB128) {
   fake_memory_->SetMemory(0, std::vector<uint8_t>{0x01, 0x80, 0x24, 0xff, 0xc3, 0xff, 0x7f});
 
@@ -137,6 +167,40 @@ TEST_F(DwarfMemoryTest, ReadULEB128) {
   ASSERT_TRUE(dwarf_mem_->ReadULEB128(&value));
   ASSERT_EQ(7U, dwarf_mem_->cur_offset());
   ASSERT_EQ(0xfffe1ffU, value);
+}
+
+TEST_F(DwarfMemoryTest, ReadULEB128_cant_read_enough_bytes) {
+  uint64_t value;
+
+  // No memory available at all.
+  ASSERT_FALSE(dwarf_mem_->ReadULEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  // Partial bytes available (e.g. 1 byte or 2 bytes with continuation bit set), but not enough
+  // bytes to terminate.
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x80});
+  ASSERT_FALSE(dwarf_mem_->ReadULEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  fake_memory_->Clear();
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x80, 0x80});
+  ASSERT_FALSE(dwarf_mem_->ReadULEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+}
+
+TEST_F(DwarfMemoryTest, ReadULEB128_does_not_terminate) {
+  uint64_t value;
+
+  // 10 bytes (max buffer capacity) with continuation bit set, but none terminate.
+  fake_memory_->SetMemory(0, std::vector<uint8_t>(10, 0x80));
+  ASSERT_FALSE(dwarf_mem_->ReadULEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  // More than 10 bytes with continuation bit set.
+  fake_memory_->Clear();
+  fake_memory_->SetMemory(0, std::vector<uint8_t>(15, 0xff));
+  ASSERT_FALSE(dwarf_mem_->ReadULEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
 }
 
 TEST_F(DwarfMemoryTest, ReadSLEB128) {
@@ -167,6 +231,40 @@ TEST_F(DwarfMemoryTest, ReadSLEB128) {
   ASSERT_TRUE(dwarf_mem_->ReadSLEB128(&value));
   ASSERT_EQ(14U, dwarf_mem_->cur_offset());
   ASSERT_EQ(0xfffffffffbfde1bfULL, static_cast<uint64_t>(value));
+}
+
+TEST_F(DwarfMemoryTest, ReadSLEB128_cant_read_enough_bytes) {
+  int64_t value;
+
+  // No memory available at all.
+  ASSERT_FALSE(dwarf_mem_->ReadSLEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  // Partial bytes available (e.g. 1 byte or 2 bytes with continuation bit set), but not enough
+  // bytes to terminate.
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x80});
+  ASSERT_FALSE(dwarf_mem_->ReadSLEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  fake_memory_->Clear();
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x80, 0x80});
+  ASSERT_FALSE(dwarf_mem_->ReadSLEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+}
+
+TEST_F(DwarfMemoryTest, ReadSLEB128_does_not_terminate) {
+  int64_t value;
+
+  // 10 bytes (max buffer capacity) with continuation bit set, but none terminate.
+  fake_memory_->SetMemory(0, std::vector<uint8_t>(10, 0x80));
+  ASSERT_FALSE(dwarf_mem_->ReadSLEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
+
+  // More than 10 bytes with continuation bit set.
+  fake_memory_->Clear();
+  fake_memory_->SetMemory(0, std::vector<uint8_t>(15, 0xff));
+  ASSERT_FALSE(dwarf_mem_->ReadSLEB128(&value));
+  ASSERT_EQ(0U, dwarf_mem_->cur_offset());
 }
 
 template <typename AddressType>
@@ -320,6 +418,43 @@ TEST_F(DwarfMemoryTest, ReadEncodedValue_leb128_uint32_t) {
 
 TEST_F(DwarfMemoryTest, ReadEncodedValue_leb128_uint64_t) {
   ReadEncodedValue_leb128<uint64_t>();
+}
+
+template <typename AddressType>
+void DwarfMemoryTest::ReadEncodedValue_leb128_cant_read_enough_bytes() {
+  uint64_t value;
+  // Empty memory.
+  ASSERT_FALSE(dwarf_mem_->ReadEncodedValue<AddressType>(0x01, &value));
+  ASSERT_FALSE(dwarf_mem_->ReadEncodedValue<AddressType>(0x09, &value));
+
+  // Partial bytes with continuation bit set.
+  fake_memory_->SetMemory(0, std::vector<uint8_t>{0x80});
+  ASSERT_FALSE(dwarf_mem_->ReadEncodedValue<AddressType>(0x01, &value));
+  ASSERT_FALSE(dwarf_mem_->ReadEncodedValue<AddressType>(0x09, &value));
+}
+
+TEST_F(DwarfMemoryTest, ReadEncodedValue_leb128_cant_read_enough_bytes_uint32_t) {
+  ReadEncodedValue_leb128_cant_read_enough_bytes<uint32_t>();
+}
+
+TEST_F(DwarfMemoryTest, ReadEncodedValue_leb128_cant_read_enough_bytes_uint64_t) {
+  ReadEncodedValue_leb128_cant_read_enough_bytes<uint64_t>();
+}
+
+template <typename AddressType>
+void DwarfMemoryTest::ReadEncodedValue_leb128_does_not_terminate() {
+  uint64_t value;
+  fake_memory_->SetMemory(0, std::vector<uint8_t>(10, 0x80));
+  ASSERT_FALSE(dwarf_mem_->ReadEncodedValue<AddressType>(0x01, &value));
+  ASSERT_FALSE(dwarf_mem_->ReadEncodedValue<AddressType>(0x09, &value));
+}
+
+TEST_F(DwarfMemoryTest, ReadEncodedValue_leb128_does_not_terminate_uint32_t) {
+  ReadEncodedValue_leb128_does_not_terminate<uint32_t>();
+}
+
+TEST_F(DwarfMemoryTest, ReadEncodedValue_leb128_does_not_terminate_uint64_t) {
+  ReadEncodedValue_leb128_does_not_terminate<uint64_t>();
 }
 
 template <typename AddressType>
