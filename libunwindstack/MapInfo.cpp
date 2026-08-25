@@ -296,12 +296,10 @@ Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum exp
     return elf().get();
   }
 
-  if (use_global_elf_cache_) {
+  if (use_global_elf_cache_ && !name().empty()) {
     Elf::ScopedCacheLock elf_cache_lock;
-    if (Elf::CachingEnabled() && !name().empty()) {
-      if (Elf::CacheGet(this)) {
-        return elf().get();
-      }
+    if (Elf::CachingEnabled() && Elf::CacheGet(*this)) {
+      return elf().get();
     }
   }
 
@@ -323,10 +321,10 @@ Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum exp
 
   // Cache the elf only after all of the above checks since we might
   // discard the original elf we created.
-  if (use_global_elf_cache_) {
+  if (use_global_elf_cache_ && !name().empty()) {
     Elf::ScopedCacheLock elf_cache_lock;
     if (Elf::CachingEnabled()) {
-      Elf::CacheAdd(this);
+      Elf::CacheAdd(*this);
     }
   }
 

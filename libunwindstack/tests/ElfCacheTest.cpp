@@ -424,4 +424,82 @@ TEST_F(ElfCacheTest, verify_invalid_not_cached) {
   ASSERT_NE(invalid_elf1, invalid_elf2);
 }
 
+// Verify that maps with empty names are not cached.
+TEST_F(ElfCacheTest, verify_empty_name_not_cached) {
+  auto map_info1 = MapInfo::Create(0x20000, 0x21000, 0, PROT_READ | PROT_EXEC, "");
+  auto map_info2 = MapInfo::Create(0x21000, 0x22000, 0, PROT_READ | PROT_EXEC, "");
+
+  MemoryFake* fake_memory = new MemoryFake;
+  std::shared_ptr<Memory> mem(fake_memory);
+  Elf32_Ehdr ehdr;
+  TestInitEhdr(&ehdr, ELFCLASS32, EM_ARM);
+  Elf32_Shdr shdr = {};
+  shdr.sh_type = SHT_NULL;
+  ehdr.e_shnum = 1;
+  ehdr.e_shoff = 0x200;
+  ehdr.e_shentsize = sizeof(shdr);
+  fake_memory->SetMemory(0x20000, &ehdr, sizeof(ehdr));
+  fake_memory->SetMemory(0x20200, &shdr, sizeof(shdr));
+  fake_memory->SetMemory(0x21000, &ehdr, sizeof(ehdr));
+  fake_memory->SetMemory(0x21200, &shdr, sizeof(shdr));
+
+  Elf* elf1 = map_info1->GetElf(mem, ARCH_ARM);
+  ASSERT_TRUE(elf1->valid());
+  Elf* elf2 = map_info2->GetElf(mem, ARCH_ARM);
+  ASSERT_TRUE(elf2->valid());
+  EXPECT_NE(elf1, elf2);
+}
+
+// Verify direct calls to CacheAdd and CacheGet with edge cases (empty name, null elf, offsets not
+// in cache).
+TEST_F(ElfCacheTest, direct_cache_add_get_edge_cases) {
+  // Populate cache for "liboffset.so" at offset 0x1000 before acquiring lock.
+  auto map_cached = MapInfo::Create(0x4000, 0x5000, 0x1000, PROT_READ, "liboffset.so");
+  MemoryFake* fake_memory = new MemoryFake;
+  std::shared_ptr<Memory> mem(fake_memory);
+  Elf32_Ehdr ehdr;
+  TestInitEhdr(&ehdr, ELFCLASS32, EM_ARM);
+  Elf32_Shdr shdr = {};
+  shdr.sh_type = SHT_NULL;
+  ehdr.e_shnum = 1;
+  ehdr.e_shoff = 0x200;
+  ehdr.e_shentsize = sizeof(shdr);
+  fake_memory->SetMemory(0x4000, &ehdr, sizeof(ehdr));
+  fake_memory->SetMemory(0x4200, &shdr, sizeof(shdr));
+  Elf* elf = map_cached->GetElf(mem, ARCH_ARM);
+  ASSERT_TRUE(elf->valid());
+
+  Elf::ScopedCacheLock lock;
+
+  // 1. Direct CacheAdd with empty name -> should early return without caching.
+  auto map_empty_name = MapInfo::Create(0x1000, 0x2000, 0, PROT_READ, "");
+  Elf::CacheAdd(*map_empty_name);
+  EXPECT_FALSE(Elf::CacheGet(*map_empty_name));
+
+  // 2. Direct CacheAdd with null elf() -> should early return without caching.
+  auto map_null_elf = MapInfo::Create(0x2000, 0x3000, 0, PROT_READ, "libnull.so");
+  ASSERT_EQ(nullptr, map_null_elf->elf());
+  Elf::CacheAdd(*map_null_elf);
+  EXPECT_FALSE(Elf::CacheGet(*map_null_elf));
+
+  // 3. Direct CacheGet with empty name -> returns false immediately.
+  EXPECT_FALSE(Elf::CacheGet(*map_empty_name));
+
+  // 4. Direct CacheGet with name not in cache -> returns false.
+  auto map_not_cached = MapInfo::Create(0x3000, 0x4000, 0, PROT_READ, "libnot_cached.so");
+  EXPECT_FALSE(Elf::CacheGet(*map_not_cached));
+
+  // 5. Direct CacheGet with name in cache but non-zero offset not found and no prev read-only map.
+  // Try to look up offset 0x2000 for "liboffset.so" without a previous read-only map.
+  auto map_offset_not_found = MapInfo::Create(0x6000, 0x7000, 0x2000, PROT_READ, "liboffset.so");
+  EXPECT_FALSE(Elf::CacheGet(*map_offset_not_found));
+
+  // 6. Direct CacheGet with name in cache, offset not found, prev read-only map exists but prev
+  // offset also not in cache.
+  auto prev_map = MapInfo::Create(0x7000, 0x8000, 0x3000, PROT_READ, "liboffset.so");
+  auto curr_map =
+      MapInfo::Create(prev_map, 0x8000, 0x9000, 0x4000, PROT_READ | PROT_EXEC, "liboffset.so");
+  EXPECT_FALSE(Elf::CacheGet(*curr_map));
+}
+
 }  // namespace unwindstack

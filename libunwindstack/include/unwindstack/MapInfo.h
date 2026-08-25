@@ -94,7 +94,7 @@ class MapInfo {
 
     std::atomic_uint64_t load_bias_{UINT64_MAX};
 
-    // This is a pointer to a new'd std::string.
+    // This is a pointer to a new'd SharedString.
     // Using an atomic value means that we don't need to lock and will
     // make it easier to move to a fine grained lock in the future.
     std::atomic<SharedString*> build_id_{nullptr};
