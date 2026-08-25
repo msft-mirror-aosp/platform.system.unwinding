@@ -109,7 +109,7 @@ std::shared_ptr<DexFile> DexFile::Create(uint64_t base_addr, uint64_t file_size,
   }
 
   // Fallback: make copy in local buffer.
-  std::unique_ptr<MemoryBuffer> copy(new MemoryBuffer(file_size));
+  auto copy = std::make_unique<MemoryBuffer>(file_size);
   uint8_t* dst_ptr = copy->GetPtr(0);
   if (dst_ptr == nullptr || !memory->ReadFully(base_addr, dst_ptr, file_size)) {
     return nullptr;

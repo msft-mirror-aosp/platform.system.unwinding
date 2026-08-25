@@ -103,7 +103,7 @@ class AndroidUnwinder {
   [[nodiscard]] bool use_global_elf_cache() const { return use_global_elf_cache_; }
   void set_use_global_elf_cache(bool use) { use_global_elf_cache_ = use; }
 
-  [[nodiscard]] static AndroidUnwinder* Create(pid_t pid);
+  [[nodiscard]] static std::unique_ptr<AndroidUnwinder> Create(pid_t pid);
 
  protected:
   [[nodiscard]] virtual bool InternalInitialize(ErrorData& error) = 0;

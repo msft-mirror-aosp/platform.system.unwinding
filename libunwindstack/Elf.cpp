@@ -16,7 +16,6 @@
 
 #include <android-base/stringprintf.h>
 #include <elf.h>
-#include <inttypes.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <unwindstack/Elf.h>
@@ -48,7 +47,7 @@ bool Elf::Init() {
     return false;
   }
 
-  interface_.reset(CreateInterfaceFromMemory(memory_));
+  interface_ = CreateInterfaceFromMemory(memory_);
   if (!interface_) {
     return false;
   }
@@ -71,7 +70,7 @@ void Elf::InitGnuDebugdata() {
   }
 
   auto memory = interface_->CreateGnuDebugdataMemory();
-  gnu_debugdata_interface_.reset(CreateInterfaceFromMemory(memory));
+  gnu_debugdata_interface_ = CreateInterfaceFromMemory(memory);
   ElfInterface* gnu = gnu_debugdata_interface_.get();
   if (gnu == nullptr) {
     return;
@@ -276,7 +275,7 @@ bool Elf::GetTextRange(uint64_t* addr, uint64_t* size) const {
   return false;
 }
 
-ElfInterface* Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
+std::unique_ptr<ElfInterface> Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
   if (!IsValidElf(memory.get())) {
     return nullptr;
   }
@@ -294,10 +293,10 @@ ElfInterface* Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
     machine_type_ = e_machine;
     if (e_machine == EM_ARM) {
       arch_ = ARCH_ARM;
-      interface.reset(new ElfInterfaceArm(memory));
+      interface = std::make_unique<ElfInterfaceArm>(memory);
     } else if (e_machine == EM_386) {
       arch_ = ARCH_X86;
-      interface.reset(new ElfInterface32(memory));
+      interface = std::make_unique<ElfInterface32>(memory);
     } else {
       // Unsupported.
       return nullptr;
@@ -319,10 +318,10 @@ ElfInterface* Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
       // Unsupported.
       return nullptr;
     }
-    interface.reset(new ElfInterface64(memory));
+    interface = std::make_unique<ElfInterface64>(memory);
   }
 
-  return interface.release();
+  return interface;
 }
 
 int64_t Elf::GetLoadBias(Memory* memory) {

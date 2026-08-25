@@ -40,11 +40,9 @@
 
 namespace unwindstack {
 
-ElfInterface::~ElfInterface() {
-  for (auto symbol : symbols_) {
-    delete symbol;
-  }
-}
+ElfInterface::ElfInterface(std::shared_ptr<Memory>& memory) : memory_(memory) {}
+
+ElfInterface::~ElfInterface() = default;
 
 bool ElfInterface::IsValidPc(uint64_t pc) const {
   if (!pt_loads_.empty()) {
@@ -250,44 +248,43 @@ void ElfInterfaceImpl<ElfTypes>::ReadProgramHeaders(const EhdrType& ehdr, int64_
     }
 
     switch (phdr.p_type) {
-    case PT_LOAD:
-    {
-      if ((phdr.p_flags & PF_X) == 0) {
-        continue;
+      case PT_LOAD: {
+        if ((phdr.p_flags & PF_X) == 0) {
+          continue;
+        }
+
+        pt_loads_[phdr.p_offset] =
+            LoadInfo{phdr.p_offset, phdr.p_vaddr, static_cast<size_t>(phdr.p_memsz)};
+        // Only set the load bias from the first executable load header.
+        if (first_exec_load_header) {
+          *load_bias = static_cast<uint64_t>(phdr.p_vaddr) - phdr.p_offset;
+        }
+        first_exec_load_header = false;
+        break;
       }
 
-      pt_loads_[phdr.p_offset] = LoadInfo{phdr.p_offset, phdr.p_vaddr,
-                                          static_cast<size_t>(phdr.p_memsz)};
-      // Only set the load bias from the first executable load header.
-      if (first_exec_load_header) {
-        *load_bias = static_cast<uint64_t>(phdr.p_vaddr) - phdr.p_offset;
-      }
-      first_exec_load_header = false;
-      break;
-    }
+      case PT_GNU_EH_FRAME:
+        // This is really the pointer to the .eh_frame_hdr section.
+        eh_frame_hdr_info_ = {
+            .offset = phdr.p_offset,
+            .size = phdr.p_memsz,
+            .flags = phdr.p_flags,
+            .bias = static_cast<int64_t>(static_cast<uint64_t>(phdr.p_vaddr) - phdr.p_offset)};
+        break;
 
-    case PT_GNU_EH_FRAME:
-      // This is really the pointer to the .eh_frame_hdr section.
-      eh_frame_hdr_info_ = {
-          .offset = phdr.p_offset,
-          .size = phdr.p_memsz,
-          .flags = phdr.p_flags,
-          .bias = static_cast<int64_t>(static_cast<uint64_t>(phdr.p_vaddr) - phdr.p_offset)};
-      break;
+      case PT_DYNAMIC:
+        dynamic_offset_ = phdr.p_offset;
+        dynamic_vaddr_start_ = phdr.p_vaddr;
+        if (__builtin_add_overflow(dynamic_vaddr_start_, phdr.p_memsz, &dynamic_vaddr_end_)) {
+          dynamic_offset_ = 0;
+          dynamic_vaddr_start_ = 0;
+          dynamic_vaddr_end_ = 0;
+        }
+        break;
 
-    case PT_DYNAMIC:
-      dynamic_offset_ = phdr.p_offset;
-      dynamic_vaddr_start_ = phdr.p_vaddr;
-      if (__builtin_add_overflow(dynamic_vaddr_start_, phdr.p_memsz, &dynamic_vaddr_end_)) {
-        dynamic_offset_ = 0;
-        dynamic_vaddr_start_ = 0;
-        dynamic_vaddr_end_ = 0;
-      }
-      break;
-
-    default:
-      HandleUnknownType(phdr.p_type, phdr.p_offset, phdr.p_filesz);
-      break;
+      default:
+        HandleUnknownType(phdr.p_type, phdr.p_offset, phdr.p_filesz);
+        break;
     }
   }
 }
@@ -321,8 +318,7 @@ std::string ElfInterfaceImpl<ElfTypes>::ReadBuildID() const {
       }
 
       // Trim trailing \0 as GNU is stored as a C string in the ELF file.
-      if (name.back() == '\0')
-        name.resize(name.size() - 1);
+      if (name.back() == '\0') name.resize(name.size() - 1);
 
       // Align hdr.n_namesz to next power multiple of 4. See man 5 elf.
       offset += (hdr.n_namesz + 3) & ~3;
@@ -382,8 +378,8 @@ void ElfInterfaceImpl<ElfTypes>::ReadSectionHeaders(const EhdrType& ehdr) {
       if (str_shdr.sh_type != SHT_STRTAB) {
         continue;
       }
-      symbols_.push_back(new Symbols(shdr.sh_offset, shdr.sh_size, shdr.sh_entsize,
-                                     str_shdr.sh_offset, str_shdr.sh_size));
+      symbols_.push_back(std::make_unique<Symbols>(shdr.sh_offset, shdr.sh_size, shdr.sh_entsize,
+                                                   str_shdr.sh_offset, str_shdr.sh_size));
     } else if ((shdr.sh_type == SHT_PROGBITS || shdr.sh_type == SHT_NOBITS) && sec_size != 0) {
       // Look for the .debug_frame and .gnu_debugdata.
       if (shdr.sh_name < sec_size) {
@@ -503,7 +499,7 @@ bool ElfInterfaceImpl<ElfTypes>::GetFunctionName(uint64_t addr, SharedString* na
     return false;
   }
 
-  for (const auto symbol : symbols_) {
+  for (const auto& symbol : symbols_) {
     if (symbol->template GetName<SymType>(addr, memory_.get(), name, func_offset)) {
       return true;
     }
@@ -518,7 +514,7 @@ bool ElfInterfaceImpl<ElfTypes>::GetGlobalVariable(const std::string& name,
     return false;
   }
 
-  for (const auto symbol : symbols_) {
+  for (const auto& symbol : symbols_) {
     if (symbol->template GetGlobal<SymType>(memory_.get(), name, memory_address)) {
       return true;
     }

@@ -67,12 +67,11 @@ std::string AndroidUnwinderData::GetErrorString() {
   return error_msg;
 }
 
-AndroidUnwinder* AndroidUnwinder::Create(pid_t pid) {
+std::unique_ptr<AndroidUnwinder> AndroidUnwinder::Create(pid_t pid) {
   if (pid == getpid()) {
-    return new AndroidLocalUnwinder;
-  } else {
-    return new AndroidRemoteUnwinder(pid);
+    return std::make_unique<AndroidLocalUnwinder>();
   }
+  return std::make_unique<AndroidRemoteUnwinder>(pid);
 }
 
 bool AndroidUnwinder::Initialize(ErrorData& error) {
@@ -108,7 +107,7 @@ std::string AndroidUnwinder::FormatFrame(const FrameData& frame) const {
 bool AndroidLocalUnwinder::InternalInitialize(ErrorData& error) {
   arch_ = Regs::CurrentArch();
 
-  maps_.reset(new LocalUpdatableMaps);
+  maps_ = std::make_shared<LocalUpdatableMaps>();
   maps_->set_use_global_elf_cache(use_global_elf_cache_);
   if (!maps_->Parse()) {
     error.code = ERROR_MAPS_PARSE;
@@ -243,7 +242,7 @@ bool AndroidRemoteUnwinder::InternalInitialize(ErrorData& error) {
     return false;
   }
 
-  maps_.reset(new RemoteMaps(pid_));
+  maps_ = std::make_shared<RemoteMaps>(pid_);
   maps_->set_use_global_elf_cache(use_global_elf_cache_);
   if (!maps_->Parse()) {
     error.code = ERROR_MAPS_PARSE;
