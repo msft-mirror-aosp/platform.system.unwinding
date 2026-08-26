@@ -16,7 +16,6 @@
 
 #pragma once
 
-#include <cassert>
 #include <compare>
 #include <concepts>
 #include <memory>
@@ -35,7 +34,6 @@ class SharedString {
   SharedString(const SharedString&) = default;
   SharedString(SharedString&& other) noexcept : data_(std::move(other.data_)) {
     other.data_ = GetEmptyString();
-    assert(data_ != nullptr);
   }
 
   SharedString(std::string&& s) {
@@ -78,7 +76,6 @@ class SharedString {
       data_ = std::move(other.data_);
       other.data_ = GetEmptyString();
     }
-    assert(data_ != nullptr);
     return *this;
   }
 
@@ -124,26 +121,15 @@ class SharedString {
   }
 
   void clear() noexcept { data_ = GetEmptyString(); }
-  [[nodiscard]] bool empty() const noexcept {
-    assert(data_ != nullptr);
-    return data_->empty();
-  }
-  [[nodiscard]] size_t size() const noexcept {
-    assert(data_ != nullptr);
-    return data_->size();
-  }
+  [[nodiscard]] bool empty() const noexcept { return data_->empty(); }
+  [[nodiscard]] size_t size() const noexcept { return data_->size(); }
   [[gnu::returns_nonnull]] [[nodiscard]] const char* c_str() const noexcept
       [[clang::lifetimebound]] {
-    assert(data_ != nullptr);
     return data_->c_str();
   }
-  operator const std::string&() const [[clang::lifetimebound]] {
-    assert(data_ != nullptr);
-    return *data_;
-  }
+  operator const std::string&() const [[clang::lifetimebound]] { return *data_; }
 
   operator std::string_view() const noexcept [[clang::lifetimebound]] {
-    assert(data_ != nullptr);
     return std::string_view(*data_);
   }
 
