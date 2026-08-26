@@ -67,7 +67,8 @@ class Elf {
   [[nodiscard]] bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
                           bool* is_signal_frame) EXCLUDES(lock_);
 
-  [[nodiscard]] ElfInterface* CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory);
+  [[nodiscard]] std::unique_ptr<ElfInterface> CreateInterfaceFromMemory(
+      std::shared_ptr<Memory>& memory);
 
   [[nodiscard]] std::string GetBuildID() const;
 

@@ -15,6 +15,7 @@
  */
 
 #include <stdint.h>
+#include <string.h>
 #include <sys/mman.h>
 
 #include <thread>
@@ -25,6 +26,7 @@
 #include <unwindstack/Maps.h>
 
 #include "ElfFake.h"
+#include "MemoryFake.h"
 
 namespace unwindstack {
 
@@ -255,6 +257,88 @@ TEST(MapInfoTest, elf_file_not_readable) {
   auto map_info_memfd = MapInfo::Create(0, 0x3000, 0, PROT_READ, "/memfd:jit-cache");
   map_info_memfd->set_memory_backed_elf(true);
   ASSERT_FALSE(map_info_memfd->ElfFileNotReadable());
+}
+
+// Verifies MapInfo::CreateMemory for a single memory range when an ELF header is present.
+TEST(MapInfoTest, create_memory_single_range) {
+  auto process_memory = std::make_shared<MemoryFake>();
+  // Set valid ELF magic at the map start offset (0x1000).
+  process_memory->SetMemory(0x1000, "\177ELF", 4);
+
+  auto map_info = MapInfo::Create(0x1000, 0x2000, 0x1000, PROT_READ, "libtest.so");
+  auto memory = map_info->CreateMemory(process_memory);
+
+  ASSERT_NE(nullptr, memory);
+  EXPECT_TRUE(map_info->memory_backed_elf());
+  EXPECT_EQ(0x1000U, map_info->elf_start_offset());
+
+  // Verify memory reading from the created MemoryRange object.
+  uint8_t buffer[4] = {0};
+  ASSERT_TRUE(memory->ReadFully(0, buffer, 4));
+  EXPECT_EQ(0, memcmp(buffer, "\177ELF", 4));
+}
+
+// Verifies MapInfo::CreateMemory when combining multiple ranges across blank maps using
+// GetNextRealMap.
+TEST(MapInfoTest, create_memory_next_real_map_ranges) {
+  auto process_memory = std::make_shared<MemoryFake>();
+  process_memory->SetMemory(0x1000, "\177ELF", 4);
+  process_memory->SetMemory(0x3000, "EXEC", 4);
+
+  // Set up sequential maps: read-only header map -> blank map -> read-exec map.
+  auto map1 = MapInfo::Create(0x1000, 0x2000, 0, PROT_READ, "libtest.so");
+  auto map2 = MapInfo::Create(map1, 0x2000, 0x3000, 0, 0, "");
+  auto map3 = MapInfo::Create(map2, 0x3000, 0x4000, 0x1000, PROT_READ | PROT_EXEC, "libtest.so");
+
+  auto memory = map1->CreateMemory(process_memory);
+  ASSERT_NE(nullptr, memory);
+  EXPECT_TRUE(map1->memory_backed_elf());
+
+  // Read data from map1 range (offset 0 in combined memory).
+  uint8_t buffer[4] = {0};
+  ASSERT_TRUE(memory->ReadFully(0, buffer, 4));
+  EXPECT_EQ(0, memcmp(buffer, "\177ELF", 4));
+
+  // Read data from map3 range (offset 0x1000 in combined memory).
+  ASSERT_TRUE(memory->ReadFully(0x1000, buffer, 4));
+  EXPECT_EQ(0, memcmp(buffer, "EXEC", 4));
+}
+
+// Verifies MapInfo::CreateMemory when the executable map relies on an earlier read-only map.
+TEST(MapInfoTest, create_memory_prev_read_only_map_ranges) {
+  auto process_memory = std::make_shared<MemoryFake>();
+  process_memory->SetMemory(0x1000, "\177ELF", 4);
+  process_memory->SetMemory(0x2000, "EXEC", 4);
+
+  // Set up map pair: read-only header map followed by execute map without ELF magic at start.
+  auto map1 = MapInfo::Create(0x1000, 0x2000, 0, PROT_READ, "libtest.so");
+  auto map2 = MapInfo::Create(map1, 0x2000, 0x3000, 0x1000, PROT_READ | PROT_EXEC, "libtest.so");
+
+  auto memory = map2->CreateMemory(process_memory);
+  ASSERT_NE(nullptr, memory);
+  EXPECT_TRUE(map2->memory_backed_elf());
+  EXPECT_EQ(0x1000U, map2->elf_offset());
+  EXPECT_EQ(0U, map2->elf_start_offset());
+
+  // Read data from combined ranges.
+  uint8_t buffer[4] = {0};
+  ASSERT_TRUE(memory->ReadFully(0, buffer, 4));
+  EXPECT_EQ(0, memcmp(buffer, "\177ELF", 4));
+
+  ASSERT_TRUE(memory->ReadFully(0x1000, buffer, 4));
+  EXPECT_EQ(0, memcmp(buffer, "EXEC", 4));
+}
+
+// Verifies MapInfo::SetBuildID sets and retains build ID string.
+TEST(MapInfoTest, set_build_id) {
+  auto map_info = MapInfo::Create(0, 0x1000, 0, PROT_READ, "libtest.so");
+
+  EXPECT_EQ("test_build_id_123", map_info->SetBuildID("test_build_id_123"));
+  EXPECT_EQ("test_build_id_123", map_info->GetBuildID());
+
+  // Verify that subsequent SetBuildID calls return the existing stored Build ID.
+  EXPECT_EQ("test_build_id_123", map_info->SetBuildID("new_build_id_456"));
+  EXPECT_EQ("test_build_id_123", map_info->GetBuildID());
 }
 
 }  // namespace unwindstack

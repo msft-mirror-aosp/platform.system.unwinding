@@ -134,7 +134,7 @@ TEST_F(AndroidUnwinderTest, create) {
 
   ForkAndWaitForPidState([this, &unwinder]() {
     // Verify the remote unwinder object is created.
-    unwinder.reset(AndroidUnwinder::Create(pid_));
+    unwinder = AndroidUnwinder::Create(pid_);
     AndroidUnwinderData data;
     if (!unwinder->Unwind(data)) {
       printf("Failed to unwind %s\n", data.GetErrorString().c_str());

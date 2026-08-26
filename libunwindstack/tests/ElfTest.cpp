@@ -571,4 +571,45 @@ TEST(ElfBuildIdTest, get_printable_build_id_check) {
   ASSERT_EQ("ff45400f", Elf::GetPrintableBuildID(empty));
 }
 
+TEST_F(ElfTest, create_interface_from_memory_truncated_header) {
+  // 1. Only 4 bytes of ELF magic: IsValidElf passes, but ReadFully(EI_CLASS) fails.
+  fake_memory_->SetMemory(0, ELFMAG, SELFMAG);
+  Elf elf1(elf_memory_);
+  ASSERT_FALSE(elf1.Init());
+  ASSERT_EQ(nullptr, elf1.interface());
+
+  // 2. 32-bit ELF with truncated machine type: ReadFully(EI_CLASS) passes, but reading e_machine
+  // fails.
+  fake_memory_->Clear();
+  uint8_t hdr32[EI_NIDENT] = {};
+  memcpy(hdr32, ELFMAG, SELFMAG);
+  hdr32[EI_CLASS] = ELFCLASS32;
+  fake_memory_->SetMemory(0, hdr32, sizeof(hdr32));
+  Elf elf2(elf_memory_);
+  ASSERT_FALSE(elf2.Init());
+  ASSERT_EQ(nullptr, elf2.interface());
+
+  // 3. 64-bit ELF with truncated machine type: ReadFully(EI_CLASS) passes, but reading e_machine
+  // fails.
+  fake_memory_->Clear();
+  uint8_t hdr64[EI_NIDENT] = {};
+  memcpy(hdr64, ELFMAG, SELFMAG);
+  hdr64[EI_CLASS] = ELFCLASS64;
+  fake_memory_->SetMemory(0, hdr64, sizeof(hdr64));
+  Elf elf3(elf_memory_);
+  ASSERT_FALSE(elf3.Init());
+  ASSERT_EQ(nullptr, elf3.interface());
+
+  // 4. Invalid class type (e.g. ELFCLASSNONE): IsValidElf passes, ReadFully(EI_CLASS) passes, but
+  // unsupported class.
+  fake_memory_->Clear();
+  uint8_t hdr_invalid_class[EI_NIDENT + sizeof(Elf32_Half) * 2] = {};
+  memcpy(hdr_invalid_class, ELFMAG, SELFMAG);
+  hdr_invalid_class[EI_CLASS] = ELFCLASSNONE;
+  fake_memory_->SetMemory(0, hdr_invalid_class, sizeof(hdr_invalid_class));
+  Elf elf4(elf_memory_);
+  ASSERT_FALSE(elf4.Init());
+  ASSERT_EQ(nullptr, elf4.interface());
+}
+
 }  // namespace unwindstack

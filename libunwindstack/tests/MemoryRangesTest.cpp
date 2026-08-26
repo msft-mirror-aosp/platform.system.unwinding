@@ -28,19 +28,19 @@ namespace unwindstack {
 class MemoryRangesTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    MemoryFake* memory = new MemoryFake;
-    process_memory_.reset(memory);
+    auto memory = std::make_shared<MemoryFake>();
     memory->SetMemoryBlock(1000, 5000, 0x15);
     memory->SetMemoryBlock(6000, 12000, 0x26);
     memory->SetMemoryBlock(14000, 20000, 0x37);
     memory->SetMemoryBlock(20000, 22000, 0x48);
+    process_memory_ = std::move(memory);
 
-    ranges_.reset(new MemoryRanges);
-    ranges_->Insert(new MemoryRange(process_memory_, 15000, 100, 4000));
-    ranges_->Insert(new MemoryRange(process_memory_, 10000, 2000, 2000));
-    ranges_->Insert(new MemoryRange(process_memory_, 3000, 1000, 0));
-    ranges_->Insert(new MemoryRange(process_memory_, 19000, 1000, 6000));
-    ranges_->Insert(new MemoryRange(process_memory_, 20000, 1000, 7000));
+    ranges_ = std::make_unique<MemoryRanges>();
+    ASSERT_TRUE(ranges_->Insert(std::make_unique<MemoryRange>(process_memory_, 15000, 100, 4000)));
+    ASSERT_TRUE(ranges_->Insert(std::make_unique<MemoryRange>(process_memory_, 10000, 2000, 2000)));
+    ASSERT_TRUE(ranges_->Insert(std::make_unique<MemoryRange>(process_memory_, 3000, 1000, 0)));
+    ASSERT_TRUE(ranges_->Insert(std::make_unique<MemoryRange>(process_memory_, 19000, 1000, 6000)));
+    ASSERT_TRUE(ranges_->Insert(std::make_unique<MemoryRange>(process_memory_, 20000, 1000, 7000)));
   }
 
   std::shared_ptr<Memory> process_memory_;
@@ -86,10 +86,15 @@ TEST_F(MemoryRangesTest, read_across_ranges) {
   }
 }
 
+TEST_F(MemoryRangesTest, insert_null) {
+  MemoryRanges ranges;
+  ASSERT_FALSE(ranges.Insert(nullptr));
+}
+
 TEST_F(MemoryRangesTest, duplicate_last_addr) {
   MemoryRanges ranges;
-  ASSERT_TRUE(ranges.Insert(new MemoryRange(nullptr, 0x1000, 0x2000, 0x1000)));
-  ASSERT_FALSE(ranges.Insert(new MemoryRange(nullptr, 0x2000, 0x1000, 0x2000)));
+  ASSERT_TRUE(ranges.Insert(std::make_unique<MemoryRange>(nullptr, 0x1000, 0x2000, 0x1000)));
+  ASSERT_FALSE(ranges.Insert(std::make_unique<MemoryRange>(nullptr, 0x2000, 0x1000, 0x2000)));
 }
 
 }  // namespace unwindstack
