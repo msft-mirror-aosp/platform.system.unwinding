@@ -61,18 +61,18 @@ std::shared_ptr<MapInfo> Maps::Find(uint64_t pc) {
 
 bool Maps::Parse() {
   std::shared_ptr<MapInfo> prev_map;
-  return android::procinfo::ReadMapFile(GetMapsFile(),
-                      [&](const android::procinfo::MapInfo& mapinfo) {
-    // Mark a device map in /dev/ and not in /dev/ashmem/ specially.
-    auto flags = mapinfo.flags;
-    if (strncmp(mapinfo.name.c_str(), "/dev/", 5) == 0 &&
-        strncmp(mapinfo.name.c_str() + 5, "ashmem/", 7) != 0) {
-      flags |= unwindstack::MAPS_FLAGS_DEVICE_MAP;
-    }
-    maps_.emplace_back(MapInfo::Create(prev_map, mapinfo.start, mapinfo.end, mapinfo.pgoff, flags,
-                                       mapinfo.name, use_global_elf_cache_));
-    prev_map = maps_.back();
-  });
+  return android::procinfo::ReadMapFile(
+      GetMapsFile(), [&](const android::procinfo::MapInfo& mapinfo) {
+        // Mark a device map in /dev/ and not in /dev/ashmem/ specially.
+        auto flags = mapinfo.flags;
+        if (strncmp(mapinfo.name.c_str(), "/dev/", 5) == 0 &&
+            strncmp(mapinfo.name.c_str() + 5, "ashmem/", 7) != 0) {
+          flags |= unwindstack::MAPS_FLAGS_DEVICE_MAP;
+        }
+        maps_.emplace_back(MapInfo::Create(prev_map, mapinfo.start, mapinfo.end, mapinfo.pgoff,
+                                           flags, mapinfo.name, use_global_elf_cache_));
+        prev_map = maps_.back();
+      });
 }
 
 void Maps::Add(uint64_t start, uint64_t end, uint64_t offset, uint64_t flags,

@@ -102,8 +102,8 @@ void MapInfoGetLoadBiasTest::MultipleThreadTest(uint64_t expected_load_bias) {
   // to make it likely that a race will occur.
   for (size_t i = 0; i < kNumConcurrentThreads; i++) {
     std::thread* thread = new std::thread([i, this, &wait, &load_bias_values]() {
-      while (wait)
-        ;
+      while (wait) {
+      }
       load_bias_values[i] = map_info_->GetLoadBias(process_memory_);
     });
     threads.push_back(thread);

@@ -42,12 +42,24 @@ class ElfInterfaceArm : public ElfInterface32 {
     using pointer = uint32_t*;
     using reference = uint32_t&;
 
-    iterator(ElfInterfaceArm* interface, size_t index) : interface_(interface), index_(index) { }
+    iterator(ElfInterfaceArm* interface, size_t index) : interface_(interface), index_(index) {}
 
-    iterator& operator++() { index_++; return *this; }
-    iterator& operator++(int increment) { index_ += increment; return *this; }
-    iterator& operator--() { index_--; return *this; }
-    iterator& operator--(int decrement) { index_ -= decrement; return *this; }
+    iterator& operator++() {
+      index_++;
+      return *this;
+    }
+    iterator& operator++(int increment) {
+      index_ += increment;
+      return *this;
+    }
+    iterator& operator--() {
+      index_--;
+      return *this;
+    }
+    iterator& operator--(int decrement) {
+      index_ -= decrement;
+      return *this;
+    }
 
     bool operator==(const iterator& rhs) const { return this->index_ == rhs.index_; }
     bool operator!=(const iterator& rhs) const { return this->index_ != rhs.index_; }

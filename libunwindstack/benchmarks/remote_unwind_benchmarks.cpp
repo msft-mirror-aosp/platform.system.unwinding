@@ -48,8 +48,8 @@ static bool WaitForRemote(pid_t pid, volatile bool* ready_ptr) {
 
 size_t RemoteCall6(volatile bool* ready) {
   *ready = true;
-  while (true)
-    ;
+  while (true) {
+  }
 }
 
 size_t RemoteCall5(volatile bool* ready) {

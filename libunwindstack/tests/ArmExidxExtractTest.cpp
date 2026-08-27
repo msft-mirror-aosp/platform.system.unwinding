@@ -40,9 +40,7 @@ class ArmExidxExtractTest : public ::testing::Test {
     data_->clear();
   }
 
-  void TearDown() override {
-    delete exidx_;
-  }
+  void TearDown() override { delete exidx_; }
 
   ArmExidx* exidx_ = nullptr;
   std::deque<uint8_t>* data_;
@@ -308,8 +306,10 @@ TEST_F(ArmExidxExtractTest, cant_unwind_log) {
   ASSERT_FALSE(exidx_->ExtractEntryData(0x1000));
   ASSERT_EQ(ARM_STATUS_NO_UNWIND, exidx_->status());
 
-  ASSERT_EQ("4 unwind Raw Data: 0x00 0x00 0x00 0x01\n"
-            "4 unwind [cantunwind]\n", GetFakeLogPrint());
+  ASSERT_EQ(
+      "4 unwind Raw Data: 0x00 0x00 0x00 0x01\n"
+      "4 unwind [cantunwind]\n",
+      GetFakeLogPrint());
 }
 
 TEST_F(ArmExidxExtractTest, raw_data_compact) {

@@ -261,7 +261,8 @@ TEST(AndroidLocalUnwinderTest, no_deadlock_with_fdtrack) {
       }
     });
 
-    while (tid == 0);
+    while (tid == 0) {
+    }
 
     std::thread unwind_thread([&tid] {
       AndroidLocalUnwinder unwinder;

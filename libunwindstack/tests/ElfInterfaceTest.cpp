@@ -1659,7 +1659,7 @@ TEST_F(ElfInterfaceTest, build_id_two_notes_64) {
 }
 
 template <typename Ehdr, typename Shdr, typename Nhdr, typename ElfInterfaceType>
-void ElfInterfaceTest::BuildIDSectionTooSmallForName () {
+void ElfInterfaceTest::BuildIDSectionTooSmallForName() {
   std::unique_ptr<ElfInterfaceType> elf(new ElfInterfaceType(memory_));
 
   uint64_t offset = 0x2000;
@@ -1719,7 +1719,7 @@ TEST_F(ElfInterfaceTest, build_id_section_too_small_for_name_64) {
 }
 
 template <typename Ehdr, typename Shdr, typename Nhdr, typename ElfInterfaceType>
-void ElfInterfaceTest::BuildIDSectionTooSmallForDesc () {
+void ElfInterfaceTest::BuildIDSectionTooSmallForDesc() {
   std::unique_ptr<ElfInterfaceType> elf(new ElfInterfaceType(memory_));
 
   uint64_t offset = 0x2000;
@@ -1779,7 +1779,7 @@ TEST_F(ElfInterfaceTest, build_id_section_too_small_for_desc_64) {
 }
 
 template <typename Ehdr, typename Shdr, typename Nhdr, typename ElfInterfaceType>
-void ElfInterfaceTest::BuildIDSectionTooSmallForHeader () {
+void ElfInterfaceTest::BuildIDSectionTooSmallForHeader() {
   std::unique_ptr<ElfInterfaceType> elf(new ElfInterfaceType(memory_));
 
   uint64_t offset = 0x2000;

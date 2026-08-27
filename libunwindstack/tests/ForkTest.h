@@ -83,8 +83,8 @@ class ForkTest : public ::testing::Test {
   bool should_detach_ = true;
   // Default to a run forever function.
   std::function<void()> fork_func_ = []() {
-    while (true)
-      ;
+    while (true) {
+    }
   };
 
   static constexpr size_t kMaxRetries = 3;

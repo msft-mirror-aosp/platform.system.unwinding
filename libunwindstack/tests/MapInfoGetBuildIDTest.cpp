@@ -101,8 +101,8 @@ void MapInfoGetBuildIDTest::MultipleThreadTest(std::string expected_build_id) {
   // to make it likely that a race will occur.
   for (size_t i = 0; i < kNumConcurrentThreads; i++) {
     std::thread* thread = new std::thread([i, this, &wait, &build_id_values]() {
-      while (wait)
-        ;
+      while (wait) {
+      }
       build_id_values[i] = map_info_->GetBuildID();
     });
     threads.push_back(thread);
