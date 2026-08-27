@@ -232,8 +232,7 @@ std::shared_ptr<Memory> MapInfo::CreateMemory(const std::shared_ptr<Memory>& pro
   // map. In this case, there will be another read-only map that includes the
   // first part of the elf file. This is done if the linker rosegment
   // option is used.
-  std::shared_ptr<Memory> memory_range(
-      new MemoryRange(process_memory, start(), end() - start(), 0));
+  auto memory_range = std::make_shared<MemoryRange>(process_memory, start(), end() - start(), 0);
   if (Elf::IsValidElf(memory_range.get())) {
     set_elf_start_offset(offset());
 
@@ -249,14 +248,18 @@ std::shared_ptr<Memory> MapInfo::CreateMemory(const std::shared_ptr<Memory>& pro
     // in the next map. Since this should be a very uncommon path, just
     // redo the work. If this happens, the elf for this map will eventually
     // be discarded.
-    MemoryRanges* ranges = new MemoryRanges;
-    std::shared_ptr<Memory> memory_ranges(ranges);
-    ranges->Insert(new MemoryRange(process_memory, start(), end() - start(), 0));
-    ranges->Insert(new MemoryRange(process_memory, next_real_map->start(),
-                                   next_real_map->end() - next_real_map->start(),
-                                   next_real_map->offset() - offset()));
+    auto ranges = std::make_shared<MemoryRanges>();
+    if (!ranges->Insert(
+            std::make_unique<MemoryRange>(process_memory, start(), end() - start(), 0))) {
+      return nullptr;
+    }
+    if (!ranges->Insert(std::make_unique<MemoryRange>(process_memory, next_real_map->start(),
+                                                      next_real_map->end() - next_real_map->start(),
+                                                      next_real_map->offset() - offset()))) {
+      return nullptr;
+    }
 
-    return memory_ranges;
+    return ranges;
   }
 
   // Find the read-only map by looking at the previous map. The linker
@@ -275,17 +278,17 @@ std::shared_ptr<Memory> MapInfo::CreateMemory(const std::shared_ptr<Memory>& pro
   // the r-x section, which is not quite the right information.
   set_elf_start_offset(prev_read_only_map->offset());
 
-  MemoryRanges* ranges = new MemoryRanges;
-  std::shared_ptr<Memory> memory_ranges(ranges);
-  if (!ranges->Insert(new MemoryRange(process_memory, prev_read_only_map->start(),
-                                      prev_read_only_map->end() - prev_read_only_map->start(),
-                                      0))) {
+  auto ranges = std::make_shared<MemoryRanges>();
+  if (!ranges->Insert(std::make_unique<MemoryRange>(
+          process_memory, prev_read_only_map->start(),
+          prev_read_only_map->end() - prev_read_only_map->start(), 0))) {
     return nullptr;
   }
-  if (!ranges->Insert(new MemoryRange(process_memory, start(), end() - start(), elf_offset()))) {
+  if (!ranges->Insert(
+          std::make_unique<MemoryRange>(process_memory, start(), end() - start(), elf_offset()))) {
     return nullptr;
   }
-  return memory_ranges;
+  return ranges;
 }
 
 Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum expected_arch) {
@@ -296,17 +299,15 @@ Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum exp
     return elf().get();
   }
 
-  if (use_global_elf_cache_) {
+  if (use_global_elf_cache_ && !name().empty()) {
     Elf::ScopedCacheLock elf_cache_lock;
-    if (Elf::CachingEnabled() && !name().empty()) {
-      if (Elf::CacheGet(this)) {
-        return elf().get();
-      }
+    if (Elf::CachingEnabled() && Elf::CacheGet(*this)) {
+      return elf().get();
     }
   }
 
   auto elf_memory = CreateMemory(process_memory);
-  elf().reset(new Elf(elf_memory));
+  elf() = std::make_shared<Elf>(elf_memory);
   // If the init fails, keep the elf around as an invalid object so we
   // don't try to reinit the object.
   elf()->Init();
@@ -323,10 +324,10 @@ Elf* MapInfo::GetElf(const std::shared_ptr<Memory>& process_memory, ArchEnum exp
 
   // Cache the elf only after all of the above checks since we might
   // discard the original elf we created.
-  if (use_global_elf_cache_) {
+  if (use_global_elf_cache_ && !name().empty()) {
     Elf::ScopedCacheLock elf_cache_lock;
     if (Elf::CachingEnabled()) {
-      Elf::CacheAdd(this);
+      Elf::CacheAdd(*this);
     }
   }
 
@@ -433,7 +434,7 @@ SharedString MapInfo::GetBuildID() {
 }
 
 SharedString MapInfo::SetBuildID(std::string&& new_build_id) {
-  std::unique_ptr<SharedString> new_build_id_ptr(new SharedString(std::move(new_build_id)));
+  auto new_build_id_ptr = std::make_unique<SharedString>(std::move(new_build_id));
   SharedString* expected_id = nullptr;
   // Strong version since we need to reliably return the stored pointer.
   if (build_id().compare_exchange_strong(expected_id, new_build_id_ptr.get())) {
@@ -451,7 +452,7 @@ MapInfo::ElfFields& MapInfo::GetElfFields() {
     return *elf_fields;
   }
   // Allocate and initialize the field in thread-safe way.
-  std::unique_ptr<ElfFields> desired(new ElfFields());
+  auto desired = std::make_unique<ElfFields>();
   ElfFields* expected = nullptr;
   // Strong version is reliable. Weak version might randomly return false.
   if (elf_fields_.compare_exchange_strong(expected, desired.get())) {

@@ -79,7 +79,7 @@ struct ElfTypes64 {
 
 class ElfInterface {
  public:
-  ElfInterface(std::shared_ptr<Memory>& memory) : memory_(memory) {}
+  explicit ElfInterface(std::shared_ptr<Memory>& memory);
   virtual ~ElfInterface();
 
   ElfInterface(const ElfInterface&) = delete;
@@ -190,7 +190,7 @@ class ElfInterface {
   // The Elf object owns the gnu_debugdata interface object.
   ElfInterface* gnu_debugdata_interface_ = nullptr;
 
-  std::vector<Symbols*> symbols_;
+  std::vector<std::unique_ptr<Symbols>> symbols_;
   std::vector<std::pair<uint64_t, uint64_t>> strtabs_;
 };
 

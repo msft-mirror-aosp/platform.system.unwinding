@@ -67,7 +67,8 @@ class Elf {
   [[nodiscard]] bool Step(uint64_t rel_pc, Regs* regs, Memory* process_memory, bool* finished,
                           bool* is_signal_frame) EXCLUDES(lock_);
 
-  [[nodiscard]] ElfInterface* CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory);
+  [[nodiscard]] std::unique_ptr<ElfInterface> CreateInterfaceFromMemory(
+      std::shared_ptr<Memory>& memory);
 
   [[nodiscard]] std::string GetBuildID() const;
 
@@ -119,8 +120,8 @@ class Elf {
 
   [[nodiscard]] static bool CachingEnabled() REQUIRES(cache_lock_) { return cache_enabled_; }
 
-  static void CacheAdd(MapInfo* info) REQUIRES(cache_lock_);
-  [[nodiscard]] static bool CacheGet(MapInfo* info) REQUIRES(cache_lock_);
+  static void CacheAdd(MapInfo& info) REQUIRES(cache_lock_);
+  [[nodiscard]] static bool CacheGet(MapInfo& info) REQUIRES(cache_lock_);
 
   [[nodiscard]] static std::string GetPrintableBuildID(std::string_view build_id);
 
@@ -144,7 +145,7 @@ class Elf {
   std::unique_ptr<ElfInterface> gnu_debugdata_interface_;
 
   static bool cache_enabled_ GUARDED_BY(cache_lock_);
-  static std::unordered_map<std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> cache_
+  static std::unordered_map<SharedString, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> cache_
       GUARDED_BY(cache_lock_);
   static std::mutex cache_lock_;
 };

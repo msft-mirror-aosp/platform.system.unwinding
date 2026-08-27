@@ -16,7 +16,6 @@
 
 #include <android-base/stringprintf.h>
 #include <elf.h>
-#include <inttypes.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <unwindstack/Elf.h>
@@ -39,7 +38,7 @@ namespace unwindstack {
 
 bool Elf::cache_enabled_;
 [[clang::no_destroy]] std::unordered_map<
-    std::string, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> Elf::cache_;
+    SharedString, std::unordered_map<uint64_t, std::shared_ptr<Elf>>> Elf::cache_;
 [[clang::no_destroy]] std::mutex Elf::cache_lock_;
 
 bool Elf::Init() {
@@ -48,7 +47,7 @@ bool Elf::Init() {
     return false;
   }
 
-  interface_.reset(CreateInterfaceFromMemory(memory_));
+  interface_ = CreateInterfaceFromMemory(memory_);
   if (!interface_) {
     return false;
   }
@@ -71,7 +70,7 @@ void Elf::InitGnuDebugdata() {
   }
 
   auto memory = interface_->CreateGnuDebugdataMemory();
-  gnu_debugdata_interface_.reset(CreateInterfaceFromMemory(memory));
+  gnu_debugdata_interface_ = CreateInterfaceFromMemory(memory);
   ElfInterface* gnu = gnu_debugdata_interface_.get();
   if (gnu == nullptr) {
     return;
@@ -276,7 +275,7 @@ bool Elf::GetTextRange(uint64_t* addr, uint64_t* size) const {
   return false;
 }
 
-ElfInterface* Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
+std::unique_ptr<ElfInterface> Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
   if (!IsValidElf(memory.get())) {
     return nullptr;
   }
@@ -294,10 +293,10 @@ ElfInterface* Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
     machine_type_ = e_machine;
     if (e_machine == EM_ARM) {
       arch_ = ARCH_ARM;
-      interface.reset(new ElfInterfaceArm(memory));
+      interface = std::make_unique<ElfInterfaceArm>(memory);
     } else if (e_machine == EM_386) {
       arch_ = ARCH_X86;
-      interface.reset(new ElfInterface32(memory));
+      interface = std::make_unique<ElfInterface32>(memory);
     } else {
       // Unsupported.
       return nullptr;
@@ -319,10 +318,10 @@ ElfInterface* Elf::CreateInterfaceFromMemory(std::shared_ptr<Memory>& memory) {
       // Unsupported.
       return nullptr;
     }
-    interface.reset(new ElfInterface64(memory));
+    interface = std::make_unique<ElfInterface64>(memory);
   }
 
-  return interface.release();
+  return interface;
 }
 
 int64_t Elf::GetLoadBias(Memory* memory) {
@@ -353,15 +352,18 @@ void Elf::SetCachingEnabled(bool enable) {
   }
 }
 
-void Elf::CacheAdd(MapInfo* info) {
-  if (!info->elf()->valid()) {
+void Elf::CacheAdd(MapInfo& info) {
+  if (info.name().empty() || info.elf() == nullptr || !info.elf()->valid()) {
     return;
   }
-  cache_[std::string(info->name())].emplace(info->elf_start_offset(), info->elf());
+  cache_[info.name()].emplace(info.elf_start_offset(), info.elf());
 }
 
-bool Elf::CacheGet(MapInfo* info) {
-  auto name_entry = cache_.find(std::string(info->name()));
+bool Elf::CacheGet(MapInfo& info) {
+  if (info.name().empty()) {
+    return false;
+  }
+  auto name_entry = cache_.find(info.name());
   if (name_entry == cache_.end()) {
     return false;
   }
@@ -372,11 +374,11 @@ bool Elf::CacheGet(MapInfo* info) {
   auto entry = offset_cache.find(elf_start_offset);
   if (entry == offset_cache.end()) {
     // Try and find using the current offset.
-    elf_start_offset = info->offset();
+    elf_start_offset = info.offset();
     entry = offset_cache.find(elf_start_offset);
     if (entry == offset_cache.end()) {
       // Look for the matching read-only map if it exists.
-      auto prev_read_only_map = info->GetPrevReadOnlyMap();
+      auto prev_read_only_map = info.GetPrevReadOnlyMap();
       if (prev_read_only_map == nullptr) {
         return false;
       }
@@ -388,9 +390,9 @@ bool Elf::CacheGet(MapInfo* info) {
     }
   }
 
-  info->set_elf(entry->second);
-  info->set_elf_start_offset(elf_start_offset);
-  info->set_elf_offset(info->offset() - elf_start_offset);
+  info.set_elf(entry->second);
+  info.set_elf_start_offset(elf_start_offset);
+  info.set_elf_offset(info.offset() - elf_start_offset);
   return true;
 }
 
