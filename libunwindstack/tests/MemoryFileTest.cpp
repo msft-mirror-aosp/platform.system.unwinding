@@ -17,8 +17,8 @@
 #include <string>
 #include <vector>
 
-#include <android-base/test_utils.h>
 #include <android-base/file.h>
+#include <android-base/test_utils.h>
 #include <gtest/gtest.h>
 
 #include "MemoryFileAtOffset.h"
@@ -27,13 +27,9 @@ namespace unwindstack {
 
 class MemoryFileTest : public ::testing::Test {
  protected:
-  void SetUp() override {
-    tf_ = new TemporaryFile;
-  }
+  void SetUp() override { tf_ = new TemporaryFile; }
 
-  void TearDown() override {
-    delete tf_;
-  }
+  void TearDown() override { delete tf_; }
 
   void WriteTestData() {
     ASSERT_TRUE(android::base::WriteStringToFd("0123456789abcdefghijklmnopqrstuvxyz", tf_->fd));

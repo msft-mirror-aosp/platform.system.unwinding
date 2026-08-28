@@ -109,12 +109,12 @@ TEST_F(MemoryRemoteTest, read_partial) {
 
 TEST_F(MemoryRemoteTest, read_fail) {
   int pagesize = getpagesize();
-  void* src = mmap(nullptr, pagesize * 2, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE,-1, 0);
+  void* src = mmap(nullptr, pagesize * 2, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
   memset(src, 0x4c, pagesize * 2);
   ASSERT_NE(MAP_FAILED, src);
   // Put a hole right after the first page.
-  ASSERT_EQ(0, munmap(reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(src) + pagesize),
-                      pagesize));
+  ASSERT_EQ(0,
+            munmap(reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(src) + pagesize), pagesize));
 
   ASSERT_NO_FATAL_FAILURE(Fork());
 
@@ -227,7 +227,8 @@ TEST_F(MemoryRemoteTest, read_choose_correctly) {
   size_t bytes = remote_ptrace.Read(reinterpret_cast<uint64_t>(mapping), &value, sizeof(value));
   ASSERT_EQ(sizeof(value), bytes);
   ASSERT_EQ(0xfcfcfcfcU, value);
-  bytes = remote_ptrace.Read(reinterpret_cast<uint64_t>(mapping) + page_size, &value, sizeof(value));
+  bytes =
+      remote_ptrace.Read(reinterpret_cast<uint64_t>(mapping) + page_size, &value, sizeof(value));
   ASSERT_EQ(sizeof(value), bytes);
   ASSERT_EQ(0xfcfcfcfcU, value);
   bytes = remote_ptrace.Read(reinterpret_cast<uint64_t>(mapping), &value, sizeof(value));

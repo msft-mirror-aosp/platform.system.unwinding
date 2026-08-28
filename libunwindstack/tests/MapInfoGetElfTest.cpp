@@ -371,8 +371,8 @@ TEST_F(MapInfoGetElfTest, multiple_thread_get_elf) {
   auto info = MapInfo::Create(0x7000, 0x8000, 0x1000, PROT_READ, "");
   for (size_t i = 0; i < kNumConcurrentThreads; i++) {
     std::thread* thread = new std::thread([i, this, &wait, &info, &elf_in_threads]() {
-      while (wait)
-        ;
+      while (wait) {
+      }
       Elf* elf = info->GetElf(process_memory_, ARCH_X86_64);
       elf_in_threads[i] = elf;
     });

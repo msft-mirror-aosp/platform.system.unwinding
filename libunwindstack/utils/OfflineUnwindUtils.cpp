@@ -241,7 +241,8 @@ bool OfflineUnwindUtils::Init(const std::vector<UnwindSampleInfo>& sample_infos,
     const std::string& sample_name = sample_info.offline_files_dir;
     samples_.emplace(sample_name, (UnwindSample){
                                       std::move(offline_files_full_path),
-                                      std::move(frame_info_filepath), std::move(map_buffer),
+                                      std::move(frame_info_filepath),
+                                      std::move(map_buffer),
                                       nullptr,                         // regs
                                       nullptr,                         // maps
                                       std::make_shared<MemoryFake>(),  // process_memory

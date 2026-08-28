@@ -219,8 +219,8 @@ TEST(MapInfoTest, multiple_thread_get_elf_fields) {
   std::vector<std::thread*> threads;
   for (size_t i = 0; i < kNumConcurrentThreads; i++) {
     std::thread* thread = new std::thread([i, &wait, &map_info, &elf_fields]() {
-      while (wait)
-        ;
+      while (wait) {
+      }
       elf_fields[i] = &map_info->GetElfFields();
     });
     threads.push_back(thread);

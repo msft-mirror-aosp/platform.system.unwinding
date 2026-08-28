@@ -95,11 +95,9 @@ extern "C" EventTagMap* android_openEventTagMap(const char*) {
   return nullptr;
 }
 
-extern "C" int android_log_processBinaryLogBuffer(
-    struct logger_entry*,
-    AndroidLogEntry*, const EventTagMap*, char*, int) {
+extern "C" int android_log_processBinaryLogBuffer(struct logger_entry*, AndroidLogEntry*,
+                                                  const EventTagMap*, char*, int) {
   return 0;
 }
 
-extern "C" void android_logger_list_free(struct logger_list*) {
-}
+extern "C" void android_logger_list_free(struct logger_list*) {}

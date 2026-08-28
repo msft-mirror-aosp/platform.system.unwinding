@@ -16,8 +16,8 @@
 
 #include <stdint.h>
 
-#include <utility>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -47,14 +47,13 @@ struct Register {
   }
 };
 
-template<typename T>
-class RegsIterateTest : public ::testing::Test {
-};
+template <typename T>
+class RegsIterateTest : public ::testing::Test {};
 
-template<typename RegsType>
+template <typename RegsType>
 std::vector<Register> ExpectedRegisters();
 
-template<>
+template <>
 std::vector<Register> ExpectedRegisters<RegsArm>() {
   std::vector<Register> result;
   result.push_back({"r0", ARM_REG_R0});
@@ -77,7 +76,7 @@ std::vector<Register> ExpectedRegisters<RegsArm>() {
   return result;
 }
 
-template<>
+template <>
 std::vector<Register> ExpectedRegisters<RegsArm64>() {
   std::vector<Register> result;
   result.push_back({"x0", ARM64_REG_R0});
@@ -119,7 +118,7 @@ std::vector<Register> ExpectedRegisters<RegsArm64>() {
   return result;
 }
 
-template<>
+template <>
 std::vector<Register> ExpectedRegisters<RegsX86>() {
   std::vector<Register> result;
   result.push_back({"eax", X86_REG_EAX});
@@ -135,7 +134,7 @@ std::vector<Register> ExpectedRegisters<RegsX86>() {
   return result;
 }
 
-template<>
+template <>
 std::vector<Register> ExpectedRegisters<RegsX86_64>() {
   std::vector<Register> result;
   result.push_back({"rax", X86_64_REG_RAX});
@@ -210,9 +209,8 @@ TYPED_TEST(RegsIterateTest, iterate) {
   }
 
   std::vector<Register> actual;
-  regs.IterateRegisters([&actual](const char* name, uint64_t value) {
-    actual.push_back({name, value});
-  });
+  regs.IterateRegisters(
+      [&actual](const char* name, uint64_t value) { actual.push_back({name, value}); });
 
   ASSERT_EQ(expected, actual);
 }

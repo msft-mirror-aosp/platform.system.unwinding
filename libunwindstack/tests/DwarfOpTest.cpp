@@ -82,9 +82,11 @@ TYPED_TEST_P(DwarfOpTest, eval) {
   ASSERT_EQ(1U, this->op_->StackSize());
 
   // Multi operation opcodes.
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       0x08, 0x04, 0x08, 0x03, 0x08, 0x02, 0x08, 0x01,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_TRUE(this->op_->Eval(0, 8));
@@ -121,6 +123,7 @@ TYPED_TEST_P(DwarfOpTest, illegal_opcode) {
 }
 
 TYPED_TEST_P(DwarfOpTest, not_implemented) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Push values so that any not implemented ops will return the right error.
       0x08, 0x03, 0x08, 0x02, 0x08, 0x01,
@@ -151,6 +154,7 @@ TYPED_TEST_P(DwarfOpTest, not_implemented) {
       // stack_value
       0x9f,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   // Push the stack values.
@@ -185,6 +189,7 @@ TYPED_TEST_P(DwarfOpTest, op_addr) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_deref) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Try a dereference with nothing on the stack.
       0x06,
@@ -193,6 +198,7 @@ TYPED_TEST_P(DwarfOpTest, op_deref) {
       // Now do another dereference that should fail in memory.
       0x06,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
   TypeParam value = 0x12345678;
   this->regular_memory_.SetMemory(0x2010, &value, sizeof(value));
@@ -251,6 +257,7 @@ TYPED_TEST_P(DwarfOpTest, op_deref_size) {
 }
 
 TYPED_TEST_P(DwarfOpTest, const_unsigned) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // const1u
       0x08, 0x12, 0x08, 0xff,
@@ -262,6 +269,7 @@ TYPED_TEST_P(DwarfOpTest, const_unsigned) {
       0x0e, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x0e, 0x87, 0x98, 0xa9, 0xba, 0xcb,
       0xdc, 0xed, 0xfe,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   // const1u
@@ -318,6 +326,7 @@ TYPED_TEST_P(DwarfOpTest, const_unsigned) {
 }
 
 TYPED_TEST_P(DwarfOpTest, const_signed) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // const1s
       0x09, 0x12, 0x09, 0xff,
@@ -329,6 +338,7 @@ TYPED_TEST_P(DwarfOpTest, const_signed) {
       0x0f, 0x89, 0x78, 0x67, 0x56, 0x45, 0x34, 0x23, 0x12, 0x0f, 0x04, 0x03, 0x02, 0x01, 0xef,
       0xef, 0xef, 0xff,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   // const1s
@@ -385,6 +395,7 @@ TYPED_TEST_P(DwarfOpTest, const_signed) {
 }
 
 TYPED_TEST_P(DwarfOpTest, const_uleb) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Single byte ULEB128
       0x10, 0x22, 0x10, 0x7f,
@@ -392,6 +403,7 @@ TYPED_TEST_P(DwarfOpTest, const_uleb) {
       0x10, 0xa2, 0x22, 0x10, 0xa2, 0x74, 0x10, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88,
       0x09, 0x10, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x79,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   // Single byte ULEB128
@@ -436,6 +448,7 @@ TYPED_TEST_P(DwarfOpTest, const_uleb) {
 }
 
 TYPED_TEST_P(DwarfOpTest, const_sleb) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Single byte SLEB128
       0x11, 0x22, 0x11, 0x7f,
@@ -443,6 +456,7 @@ TYPED_TEST_P(DwarfOpTest, const_sleb) {
       0x11, 0xa2, 0x22, 0x11, 0xa2, 0x74, 0x11, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88,
       0x09, 0x11,
   };
+  // clang-format on
   if (sizeof(TypeParam) == 4) {
     opcode_buffer.push_back(0xb8);
     opcode_buffer.push_back(0xd3);
@@ -502,6 +516,7 @@ TYPED_TEST_P(DwarfOpTest, const_sleb) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_dup) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Should fail since nothing is on the stack.
       0x12,
@@ -510,6 +525,7 @@ TYPED_TEST_P(DwarfOpTest, op_dup) {
       // Do it again.
       0x08, 0x23, 0x12,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -536,6 +552,7 @@ TYPED_TEST_P(DwarfOpTest, op_dup) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_drop) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Push a couple of values.
       0x08, 0x10, 0x08, 0x20,
@@ -544,6 +561,7 @@ TYPED_TEST_P(DwarfOpTest, op_drop) {
       // Attempt to drop empty stack.
       0x13,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_TRUE(this->op_->Decode());
@@ -566,6 +584,7 @@ TYPED_TEST_P(DwarfOpTest, op_drop) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_over) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Push a couple of values.
       0x08, 0x1a, 0x08, 0xed,
@@ -576,6 +595,7 @@ TYPED_TEST_P(DwarfOpTest, op_over) {
       // Provoke a failure with this opcode.
       0x14,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_TRUE(this->op_->Decode());
@@ -601,27 +621,20 @@ TYPED_TEST_P(DwarfOpTest, op_over) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_pick) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Choose a zero index with an empty stack.
-      0x15,
-      0x0,
+      0x15, 0x0,
       // Push a few values.
-      0x08,
-      0x1a,
-      0x08,
-      0xed,
-      0x08,
-      0x34,
+      0x08, 0x1a, 0x08, 0xed, 0x08, 0x34,
       // Copy the value at offset 2.
-      0x15,
-      0x01,
+      0x15, 0x01,
       // Copy the last value in the stack.
-      0x15,
-      0x03,
+      0x15, 0x03,
       // Choose an invalid index.
-      0x15,
-      0x10,
+      0x15, 0x10,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -658,6 +671,7 @@ TYPED_TEST_P(DwarfOpTest, op_pick) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_swap) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Push a couple of values.
       0x08, 0x26, 0x08, 0xab,
@@ -666,6 +680,7 @@ TYPED_TEST_P(DwarfOpTest, op_swap) {
       // Pop a value to cause a failure.
       0x13, 0x16,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_TRUE(this->op_->Decode());
@@ -690,6 +705,7 @@ TYPED_TEST_P(DwarfOpTest, op_swap) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_rot) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Rotate that should cause a failure.
       0x17, 0x08, 0x10,
@@ -700,6 +716,7 @@ TYPED_TEST_P(DwarfOpTest, op_rot) {
       // Should rotate properly.
       0x17,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -732,6 +749,7 @@ TYPED_TEST_P(DwarfOpTest, op_rot) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_abs) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Abs that should fail.
       0x19,
@@ -742,6 +760,7 @@ TYPED_TEST_P(DwarfOpTest, op_abs) {
       // A value that is large and negative.
       0x11, 0x81, 0x80, 0x80, 0x80,
   };
+  // clang-format on
   if (sizeof(TypeParam) == 4) {
     opcode_buffer.push_back(0x08);
   } else {
@@ -786,6 +805,7 @@ TYPED_TEST_P(DwarfOpTest, op_abs) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_and) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x1b,
@@ -802,6 +822,7 @@ TYPED_TEST_P(DwarfOpTest, op_and) {
       // Divide by zero.
       0x11, 0x10, 0x11, 0x00, 0x1b,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -858,6 +879,7 @@ TYPED_TEST_P(DwarfOpTest, op_and) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_div) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x1a,
@@ -868,6 +890,7 @@ TYPED_TEST_P(DwarfOpTest, op_div) {
       // Push another value.
       0x08, 0xf0, 0x1a,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -889,6 +912,7 @@ TYPED_TEST_P(DwarfOpTest, op_div) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_minus) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x1c,
@@ -899,6 +923,7 @@ TYPED_TEST_P(DwarfOpTest, op_minus) {
       // Push another value.
       0x08, 0x04, 0x1c,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -920,6 +945,7 @@ TYPED_TEST_P(DwarfOpTest, op_minus) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_mod) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x1d,
@@ -932,6 +958,7 @@ TYPED_TEST_P(DwarfOpTest, op_mod) {
       // Try a mod of zero.
       0x08, 0x01, 0x08, 0x00, 0x1d,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -961,6 +988,7 @@ TYPED_TEST_P(DwarfOpTest, op_mod) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_mul) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x1e,
@@ -971,6 +999,7 @@ TYPED_TEST_P(DwarfOpTest, op_mul) {
       // Push another value.
       0x08, 0x04, 0x1e,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -992,6 +1021,7 @@ TYPED_TEST_P(DwarfOpTest, op_mul) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_neg) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x1f,
@@ -1000,6 +1030,7 @@ TYPED_TEST_P(DwarfOpTest, op_neg) {
       // Push a negative value.
       0x11, 0x7f, 0x1f,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1023,6 +1054,7 @@ TYPED_TEST_P(DwarfOpTest, op_neg) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_not) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x20,
@@ -1031,6 +1063,7 @@ TYPED_TEST_P(DwarfOpTest, op_not) {
       // Push a negative value.
       0x11, 0x7c, 0x20,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1054,6 +1087,7 @@ TYPED_TEST_P(DwarfOpTest, op_not) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_or) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x21,
@@ -1064,6 +1098,7 @@ TYPED_TEST_P(DwarfOpTest, op_or) {
       // Push another value.
       0x08, 0xf4, 0x21,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1085,6 +1120,7 @@ TYPED_TEST_P(DwarfOpTest, op_or) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_plus) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x22,
@@ -1095,6 +1131,7 @@ TYPED_TEST_P(DwarfOpTest, op_plus) {
       // Push another value.
       0x08, 0xf2, 0x22,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1116,12 +1153,14 @@ TYPED_TEST_P(DwarfOpTest, op_plus) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_plus_uconst) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x23,
       // Push a single value.
       0x08, 0x50, 0x23, 0x80, 0x51,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1137,6 +1176,7 @@ TYPED_TEST_P(DwarfOpTest, op_plus_uconst) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_shl) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x24,
@@ -1147,6 +1187,7 @@ TYPED_TEST_P(DwarfOpTest, op_shl) {
       // Push another value.
       0x08, 0x03, 0x24,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1168,6 +1209,7 @@ TYPED_TEST_P(DwarfOpTest, op_shl) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_shr) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x25,
@@ -1178,6 +1220,7 @@ TYPED_TEST_P(DwarfOpTest, op_shr) {
       // Push another value.
       0x08, 0x03, 0x25,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1203,6 +1246,7 @@ TYPED_TEST_P(DwarfOpTest, op_shr) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_shra) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x26,
@@ -1213,6 +1257,7 @@ TYPED_TEST_P(DwarfOpTest, op_shra) {
       // Push another value.
       0x08, 0x03, 0x26,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1234,6 +1279,7 @@ TYPED_TEST_P(DwarfOpTest, op_shra) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_xor) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x27,
@@ -1244,6 +1290,7 @@ TYPED_TEST_P(DwarfOpTest, op_xor) {
       // Push another value.
       0x08, 0x41, 0x27,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1265,6 +1312,7 @@ TYPED_TEST_P(DwarfOpTest, op_xor) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_bra) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // No stack, and op will fail.
       0x28,
@@ -1277,6 +1325,7 @@ TYPED_TEST_P(DwarfOpTest, op_bra) {
       // Push on a zero value with a negative branch.
       0x08, 0x00, 0x28, 0xf0, 0xff,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_FALSE(this->op_->Decode());
@@ -1329,11 +1378,13 @@ TYPED_TEST_P(DwarfOpTest, op_bra) {
 TYPED_TEST_P(DwarfOpTest, compare_opcode_stack_error) {
   // All of the ops require two stack elements. Loop through all of these
   // ops with potential errors.
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       0xff,  // Place holder for compare op.
       0x08, 0x11,
       0xff,  // Place holder for compare op.
   };
+  // clang-format on
 
   for (uint8_t opcode = 0x29; opcode <= 0x2e; opcode++) {
     opcode_buffer[0] = opcode;
@@ -1356,6 +1407,7 @@ TYPED_TEST_P(DwarfOpTest, compare_opcodes) {
   //   - Both values the same.
   //   - The first value larger than the second.
   //   - The second value larger than the first.
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Values the same.
       0x08, 0x11, 0x08, 0x11,
@@ -1367,8 +1419,10 @@ TYPED_TEST_P(DwarfOpTest, compare_opcodes) {
       0x08, 0x10, 0x08, 0x12,
       0xff,  // Placeholder.
   };
+  // clang-format on
 
   // Opcode followed by the expected values on the stack.
+  // clang-format off
   std::vector<uint8_t> expected = {
       0x29, 1, 0, 0,  // eq
       0x2a, 1, 1, 0,  // ge
@@ -1377,6 +1431,7 @@ TYPED_TEST_P(DwarfOpTest, compare_opcodes) {
       0x2d, 0, 0, 1,  // lt
       0x2e, 0, 1, 1,  // ne
   };
+  // clang-format on
   for (size_t i = 0; i < expected.size(); i += 4) {
     opcode_buffer[4] = expected[i];
     opcode_buffer[9] = expected[i];
@@ -1394,12 +1449,14 @@ TYPED_TEST_P(DwarfOpTest, compare_opcodes) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_skip) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       // Positive value.
       0x2f, 0x10, 0x20,
       // Negative value.
       0x2f, 0xfd, 0xff,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   uint64_t offset = this->mem_->cur_offset() + 3;
@@ -1454,9 +1511,11 @@ TYPED_TEST_P(DwarfOpTest, op_reg) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_regx) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       0x90, 0x02, 0x90, 0x80, 0x15,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   ASSERT_TRUE(this->op_->Eval(0, 2));
@@ -1512,9 +1571,11 @@ TYPED_TEST_P(DwarfOpTest, op_breg) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_breg_invalid_register) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {
       0x7f, 0x12, 0x80, 0x12,
   };
+  // clang-format on
   this->op_memory_->SetMemory(0, opcode_buffer);
 
   RegsImplFake<TypeParam> regs(16);
@@ -1536,6 +1597,7 @@ TYPED_TEST_P(DwarfOpTest, op_breg_invalid_register) {
 }
 
 TYPED_TEST_P(DwarfOpTest, op_bregx) {
+  // clang-format off
   std::vector<uint8_t> opcode_buffer = {// Positive value added to register.
                                         0x92, 0x05, 0x20,
                                         // Negative value added to register.
